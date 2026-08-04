@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>삼통 사내 앱</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#262223">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-950:#262223;
+    --navy-800:#3A3335;
+    --navy-700:#4A4244;
+    --paper:#EEF0EE;
+    --paper-card:#FFFFFF;
+    --ink:#16232F;
+    --ink-soft:#5C6B78;
+    --gold:#FDBA17;
+    --gold-soft:#FFE3A0;
+    --rust:#D81C24;
+    --teal:#2F8F7A;
+    --line:#D8DCD9;
+    --radius:14px;
+    --font-display:'IBM Plex Sans',sans-serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding-bottom:96px;
+    overflow-x:hidden;
+  }
+  main{overflow-x:hidden;}
+  a{color:inherit;}
+
+  /* ---------- Header ---------- */
+  header.app-header{
+    background:var(--navy-950);
+    color:var(--paper);
+    padding:18px 20px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.app-header::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:0; height:8px;
+    background-image:repeating-linear-gradient(90deg,var(--rust) 0 14px, var(--gold) 14px 28px);
+    opacity:.85;
+  }
+  .header-row{display:flex;align-items:center;justify-content:space-between;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:36px;height:36px;border-radius:9px;background:#fff;
+    border:1px solid var(--gold-soft);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden; padding:4px;
+  }
+  .brand-mark img{width:100%;height:100%;object-fit:contain;}
+  .brand-text .eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;color:var(--gold-soft);text-transform:uppercase;}
+  .brand-text .title{font-family:var(--font-display);font-weight:700;font-size:18px;margin-top:1px;}
+  .lock-btn{
+    width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06);color:var(--paper);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .lock-btn.unlocked{background:var(--gold);border-color:var(--gold);color:var(--navy-950);}
+
+  /* ---------- Tabs ---------- */
+  nav.tabs{
+    display:flex; gap:4px; padding:14px 16px 0;
+    max-width:640px;margin:0 auto;
+  }
+  nav.tabs button{
+    flex:1; padding:11px 10px; border:none; background:transparent;
+    font-family:var(--font-display); font-weight:600; font-size:14px; color:var(--ink-soft);
+    border-bottom:2px solid transparent; cursor:pointer;
+  }
+  nav.tabs button.active{color:var(--navy-950); border-bottom-color:var(--gold);}
+
+  main{max-width:640px;margin:0 auto;padding:18px 16px 0;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .section-label{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-soft); margin:4px 2px 10px;
+  }
+
+  /* ---------- Hub cards ---------- */
+  .hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .hub-card{
+    background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px; text-decoration:none; display:flex; flex-direction:column; gap:6px;
+    min-height:92px; min-width:0; position:relative; box-sizing:border-box;
+  }
+  @media (max-width:380px){
+    .hub-grid{gap:8px;}
+    .hub-card{padding:11px; min-height:84px;}
+    .hub-card .name{font-size:13px;}
+    .hub-card .desc{font-size:11px;}
+  }
+  .hub-card .ico{font-size:20px;}
+  .hub-card .name{font-family:var(--font-display);font-weight:600;font-size:14px;color:var(--navy-950);}
+  .hub-card .desc{font-size:12px;color:var(--ink-soft);line-height:1.4;}
+  .hub-card .del-x{
+    position:absolute; top:8px; right:8px; width:20px;height:20px;border-radius:6px;
+    background:var(--rust); color:#fff; font-size:12px; line-height:20px; text-align:center;
+    display:none; cursor:pointer;
+  }
+  .admin-mode .hub-card .del-x{display:block;}
+  .add-hub-card{
+    border:1.5px dashed var(--line); border-radius:var(--radius); min-height:92px;
+    display:none; align-items:center; justify-content:center; color:var(--ink-soft);
+    font-family:var(--font-mono); font-size:12px; cursor:pointer; background:transparent;
+  }
+  .admin-mode .add-hub-card{display:flex;}
+
+  /* ---------- Notice board ---------- */
+  p.hint{font-size:11px; color:var(--ink-soft); margin:0 0 10px; line-height:1.4;}
+  .notice-toolbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .btn{
+    font-family:var(--font-display); font-weight:600; font-size:13px;
+    border-radius:10px; padding:10px 14px; border:1px solid var(--navy-950);
+    background:var(--navy-950); color:#fff; cursor:pointer;
+  }
+  .btn.ghost{background:transparent; color:var(--navy-950);}
+  .btn.small{padding:6px 10px; font-size:12px; border-radius:8px;}
+  .btn.rust{background:var(--rust); border-color:var(--rust);}
+  .btn.rust.ghost{background:transparent;color:var(--rust);}
+
+  .ticket{
+    background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:12px; overflow:hidden; position:relative;
+  }
+  .ticket .stub{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 14px; background:var(--navy-950); color:var(--gold-soft);
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.05em;
+  }
+  .ticket .stub .id{color:var(--gold);}
+  .ticket .perf{
+    height:0; border-top:2px dashed var(--paper);
+  }
+  .ticket .body{padding:14px;}
+  .ticket .content{font-size:14px; line-height:1.55; white-space:pre-wrap; color:var(--ink);}
+  .ticket .meta{margin-top:10px; display:flex; justify-content:space-between; align-items:center;}
+  .ticket .author{font-family:var(--font-mono); font-size:11px; color:var(--ink-soft);}
+  .ticket .actions{display:flex; gap:6px;}
+
+  .empty-state, .loading-state{
+    text-align:center; padding:48px 20px; color:var(--ink-soft); font-size:13px;
+  }
+
+  .fab{
+    position:fixed; right:20px; bottom:24px; width:56px; height:56px; border-radius:16px;
+    background:var(--gold); color:var(--navy-950); border:none; font-size:26px; font-weight:700;
+    box-shadow:0 8px 20px rgba(11,30,51,.25); cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(11,30,51,.55); display:none;
+    align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .sheet{
+    background:var(--paper-card); width:100%; max-width:640px; border-radius:18px 18px 0 0;
+    padding:20px; animation:up .18s ease-out;
+  }
+  @keyframes up{from{transform:translateY(16px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .sheet h3{font-family:var(--font-display); margin:0 0 4px; font-size:16px; color:var(--navy-950);}
+  .sheet p.hint{font-size:12px;color:var(--ink-soft);margin:0 0 14px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:5px;}
+  .field input, .field textarea{
+    width:100%; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+    font-family:var(--font-body); font-size:14px; background:var(--paper); color:var(--ink);
+  }
+  .field textarea{min-height:90px; resize:vertical;}
+  .pin-dots{display:flex; gap:10px; justify-content:center; margin:18px 0;}
+  .pin-dots input{
+    width:44px; height:52px; text-align:center; font-size:22px; font-family:var(--font-mono);
+    border:1px solid var(--line); border-radius:10px;
+  }
+  .sheet-actions{display:flex; gap:8px; margin-top:6px;}
+  .sheet-actions .btn{flex:1;}
+  .close-x{position:absolute; top:16px; right:16px; background:none; border:none; font-size:18px; color:var(--ink-soft); cursor:pointer;}
+  .sheet{position:relative;}
+
+  /* ---------- Tool viewer (iframe) ---------- */
+  .tool-viewer{
+    position:fixed; inset:0; background:var(--paper); z-index:100;
+    display:none; flex-direction:column;
+  }
+  .tool-viewer.show{display:flex;}
+  .tool-viewer-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 14px; background:var(--navy-950); color:#fff;
+    flex:0 0 auto;
+  }
+  .tv-back{
+    background:none; border:none; color:var(--gold-soft);
+    font-family:var(--font-display); font-weight:600; font-size:13px; cursor:pointer;
+  }
+  .tv-title{font-family:var(--font-display); font-weight:600; font-size:14px; text-align:center; flex:1;}
+  .tv-spacer{width:52px;}
+  .tool-viewer-frame{flex:1 1 auto; width:100%; border:none; background:#fff;}
+
+  /* ---------- Calendar ---------- */
+  .cal-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .cal-nav{
+    width:34px; height:34px; border-radius:9px; border:1px solid var(--line); background:var(--paper-card);
+    color:var(--navy-950); font-size:18px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .cal-title{font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--navy-950);}
+  .cal-legend{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px;}
+  .cal-legend-item{display:flex; align-items:center; gap:5px; font-size:11px; color:var(--ink-soft); font-family:var(--font-mono);}
+  .cal-legend-item .dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+  .dot.kr{background:var(--rust);}
+  .dot.jp{background:var(--navy-950);}
+  .dot.cn{background:var(--gold);}
+  .dot.ev{background:var(--teal);}
+  .cal-weekdays{
+    display:grid; grid-template-columns:repeat(7,1fr); text-align:center;
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-soft); margin-bottom:4px;
+  }
+  .cal-grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px;}
+  .cal-day{
+    border-radius:8px; border:1px solid var(--line); background:var(--paper-card);
+    padding:4px 3px; display:flex; flex-direction:column; gap:2px; cursor:pointer; position:relative;
+    min-height:50px; min-width:0; overflow:hidden;
+  }
+  .cal-day.outside{opacity:.35;}
+  .cal-day.today{border-color:var(--gold); border-width:2px;}
+  .cal-day .num{font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink);}
+  .cal-day.sun .num{color:var(--rust);}
+  .cal-day.sat .num{color:var(--navy-700);}
+  .cal-day .kr-label{
+    font-size:8px; line-height:1.2; color:var(--rust); font-weight:700;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .cal-day .dots{display:flex; gap:2px; flex-wrap:wrap;}
+  .cal-day .dots i{width:5px; height:5px; border-radius:50%; display:inline-block; flex:0 0 auto;}
+  .cal-day .ev-chip{
+    font-size:8px; background:var(--teal); color:#fff; border-radius:4px; padding:1px 2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  @media (max-width:380px){
+    .cal-grid{gap:2px;}
+    .cal-day{padding:3px 2px; min-height:44px;}
+    .cal-day .num{font-size:10px;}
+    .cal-day .kr-label{font-size:7px;}
+  }
+  .day-holiday-tag{
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+    padding:6px 10px; border-radius:8px; margin:0 6px 6px 0; color:#fff;
+  }
+  .day-holiday-tag.kr{background:var(--rust);}
+  .day-holiday-tag.jp{background:var(--navy-950);}
+  .day-holiday-tag.cn{background:var(--gold); color:var(--navy-950);}
+  .day-notice-item{
+    background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px;
+  }
+  .day-notice-item .t{font-size:11px; font-family:var(--font-mono); color:var(--ink-soft); margin-bottom:3px;}
+  .day-notice-item .c{font-size:13px; color:var(--ink); white-space:pre-wrap;}
+
+  /* ---------- 앱 진입 PIN 잠금 ---------- */
+  .app-lock{
+    position:fixed; inset:0; z-index:200; background:var(--navy-950);
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .app-lock.hide{display:none;}
+  .app-lock-box{width:100%; max-width:300px; text-align:center;}
+  .app-lock-logo{width:64px;height:64px;border-radius:16px;background:#fff;padding:8px;object-fit:contain;margin-bottom:16px;}
+  .app-lock-title{font-family:var(--font-display);font-weight:700;font-size:18px;color:#fff;margin-bottom:4px;}
+  .app-lock-box p.hint{color:var(--gold-soft);font-size:12px;margin:0 0 16px;}
+  .app-lock-box input{
+    width:100%; text-align:center; font-size:22px; font-family:var(--font-mono); letter-spacing:.2em;
+    padding:12px; border-radius:10px; border:1px solid var(--gold-soft); background:rgba(255,255,255,.06); color:#fff;
+    box-sizing:border-box;
+  }
+  .app-lock-box .btn{width:100%; margin-top:10px;}
+  .app-lock-error{color:var(--rust); font-size:12px; margin-top:10px; min-height:16px;}
+</style>
+</head>
+<body>
+
+<!-- 앱 진입 PIN 잠금 -->
+<div class="app-lock" id="appLock">
+  <div class="app-lock-box">
+    <img src="icon-512.png" alt="SANTOH" class="app-lock-logo">
+    <div class="app-lock-title">삼통 사내 앱</div>
+    <p class="hint">접근 PIN을 입력하세요.</p>
+    <input type="password" inputmode="numeric" id="appLockInput" placeholder="PIN" maxlength="8">
+    <button class="btn" id="appLockSubmit">입장</button>
+    <p class="app-lock-error" id="appLockError"></p>
+  </div>
+</div>
+
+<header class="app-header">
+  <div class="header-row">
+    <div class="brand">
+      <div class="brand-mark"><img src="icon-512.png" alt="SANTOH"></div>
+      <div class="brand-text">
+        <div class="eyebrow">SANTOH · INTERNAL</div>
+        <div class="title">삼통 사내 앱</div>
+      </div>
+    </div>
+    <button class="lock-btn" id="lockBtn" title="관리자 모드">🔒</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-view="notice">공지사항</button>
+  <button data-view="calendar">캘린더</button>
+  <button data-view="hub">허브</button>
+</nav>
+
+<main>
+
+  <!-- 공지사항 -->
+  <section class="view active" id="view-notice">
+    <div class="notice-toolbar">
+      <div class="section-label" style="margin:0;">공유 공지사항</div>
+      <button class="btn small ghost" id="notifyBtn">🔔 알림 받기</button>
+    </div>
+    <p class="hint" id="notifyHint" style="margin:-8px 0 12px;"></p>
+    <div id="noticeList"><div class="loading-state">불러오는 중…</div></div>
+  </section>
+
+  <!-- 캘린더 -->
+  <section class="view" id="view-calendar">
+    <div class="cal-header">
+      <button class="cal-nav" id="calPrev" aria-label="이전 달">‹</button>
+      <div class="cal-title" id="calTitle"></div>
+      <button class="cal-nav" id="calNext" aria-label="다음 달">›</button>
+    </div>
+    <div class="cal-legend">
+      <span class="cal-legend-item" style="color:var(--rust);font-weight:700;">한국(빨강 글자)</span>
+      <span class="cal-legend-item"><i class="dot jp"></i>일본</span>
+      <span class="cal-legend-item"><i class="dot cn"></i>중국</span>
+      <span class="cal-legend-item"><i class="dot ev"></i>공지사항</span>
+    </div>
+    <div class="cal-weekdays">
+      <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+
+  <!-- 허브 -->
+  <section class="view" id="view-hub">
+    <div class="section-label">업무 도구</div>
+    <div class="hub-grid" id="hubGrid"></div>
+    <button class="add-hub-card" id="addHubCardBtn">+ 도구 링크 추가</button>
+  </section>
+
+</main>
+
+<button class="fab" id="fabNew" title="새 알림 작성">+</button>
+
+<!-- 업무 도구 뷰어 (iframe) -->
+<div class="tool-viewer" id="toolViewer">
+  <div class="tool-viewer-bar">
+    <button class="tv-back" id="toolViewerClose">← 허브로</button>
+    <div class="tv-title" id="toolViewerTitle"></div>
+    <div class="tv-spacer"></div>
+  </div>
+  <iframe class="tool-viewer-frame" id="toolViewerFrame" src="about:blank"></iframe>
+</div>
+
+<!-- PIN 모달 -->
+<div class="overlay" id="pinOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="pinOverlay">✕</button>
+    <h3>관리자 PIN</h3>
+    <p class="hint">허브 도구 링크를 추가/삭제하려면 PIN을 입력하세요.</p>
+    <div class="field">
+      <input type="password" inputmode="numeric" id="pinInput" placeholder="PIN 입력" maxlength="8">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" data-close="pinOverlay">취소</button>
+      <button class="btn" id="pinSubmit">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 알림 작성/수정 모달 -->
+<div class="overlay" id="noticeOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="noticeOverlay">✕</button>
+    <h3 id="noticeModalTitle">새 알림</h3>
+    <p class="hint">작성한 내용은 접속한 모든 사람에게 동일하게 보입니다.</p>
+    <div class="field">
+      <label>작성자</label>
+      <input type="text" id="noticeAuthor" placeholder="이름 또는 부서">
+    </div>
+    <div class="field">
+      <label>내용</label>
+      <textarea id="noticeContent" placeholder="공지 내용을 입력하세요"></textarea>
+    </div>
+    <div class="field">
+      <label>관련 날짜 (선택)</label>
+      <input type="date" id="noticeDate">
+      <p class="hint" style="margin:5px 0 0;">입력하면 캘린더의 해당 날짜에 이 공지가 표시됩니다.</p>
+    </div>
+    <input type="hidden" id="noticeEditId">
+    <div class="sheet-actions">
+      <button class="btn ghost" data-close="noticeOverlay">취소</button>
+      <button class="btn" id="noticeSubmit">등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- 허브 링크 추가 모달 -->
+<div class="overlay" id="hubOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="hubOverlay">✕</button>
+    <h3>도구 링크 추가</h3>
+    <div class="field">
+      <label>이름</label>
+      <input type="text" id="hubName" placeholder="예: 입고증 생성기">
+    </div>
+    <div class="field">
+      <label>설명 (선택)</label>
+      <input type="text" id="hubDesc" placeholder="예: 입고증 자동 생성">
+    </div>
+    <div class="field">
+      <label>주소(URL)</label>
+      <input type="text" id="hubUrl" placeholder="https://...">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" data-close="hubOverlay">취소</button>
+      <button class="btn" id="hubSubmit">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- 캘린더 날짜 상세 -->
+<div class="overlay" id="dayOverlay">
+  <div class="sheet">
+    <button class="close-x" data-close="dayOverlay">✕</button>
+    <h3 id="dayModalTitle">날짜</h3>
+    <div id="dayHolidayList" style="margin-bottom:14px;"></div>
+    <div id="dayNoticeList"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   설정 — 아래 값들만 채우면 됩니다.
+   1) SCRIPT_URL: Apps Script 배포 시 나온 웹 앱 URL (.../exec)
+   2) APP_PIN   : 앱 진입 PIN (기기당 최초 1회만 입력하면 계속 유지됨)
+   3) ADMIN_PIN : 관리자 모드용 PIN (허브 도구 추가/삭제 잠금)
+   ========================================================= */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKuKxTigRM2Z55D4yjV6_AQwLT78ce9HXkhhIA37qZLCppchbOnE-7mehxjfT_ix-uRQ/exec";
+const APP_PIN    = "2026";
+const ADMIN_PIN  = "6515";
+
+/* ---------------- 앱 진입 PIN 잠금 ----------------
+   주의: 이 PIN은 프론트엔드(클라이언트) 코드에서만 검사하는 화면 가림막입니다.
+   개발자도구로 소스를 보면 PIN 값이 그대로 노출되므로, 진짜 보안이 아니라
+   "URL을 모르는 사람의 우발적 접근을 막는" 용도로만 사용하세요. */
+const appLockEl = document.getElementById('appLock');
+if(localStorage.getItem('st_app_unlocked') === '1'){
+  appLockEl.classList.add('hide');
+}
+function tryAppUnlock(){
+  const val = document.getElementById('appLockInput').value;
+  if(val === APP_PIN){
+    localStorage.setItem('st_app_unlocked','1');
+    appLockEl.classList.add('hide');
+  } else {
+    document.getElementById('appLockError').textContent = 'PIN이 올바르지 않습니다.';
+    document.getElementById('appLockInput').value='';
+  }
+}
+document.getElementById('appLockSubmit').addEventListener('click', tryAppUnlock);
+document.getElementById('appLockInput').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter') tryAppUnlock();
+});
+
+/* 허브 링크 기본값 — 필요시 여기서 직접 수정하거나, 관리자 모드에서 추가/삭제
+   url은 tools/ 폴더 안의 파일을 앱 내부 iframe으로 여는 상대경로입니다. */
+const DEFAULT_HUB_LINKS = [
+  { name:"CFS 비용 계산기", desc:"수입 CFS 보관료 계산", icon:"🧮", url:"tools/cfs_calculator.html" },
+  { name:"견적서 생성기", desc:"PDF 견적서 자동 생성", icon:"🧾", url:"tools/quote_generator_v2.html" },
+  { name:"HBL/MBL 비교검사기", desc:"HBL·MBL 데이터 비교 검사", icon:"🔍", url:"tools/hbl_mbl_checker.html" },
+  { name:"CLP 로딩플래너", desc:"컨테이너 적입 플랜 작성", icon:"📐", url:"tools/clp_loading_planner.html" },
+  { name:"MNCL/ECU 스케줄 추출기", desc:"선박 스케줄 추출", icon:"🚢", url:"tools/mncl_ecu_schedule_extractor.html" },
+  { name:"운임 취합기", desc:"선사별 운임 비교/취합", icon:"📊", url:"tools/freight_rate_aggregator.html" },
+  { name:"T/S Booking Prospect", desc:"T/S 부킹 프로스펙트 생성", icon:"📋", url:"tools/ts_booking_prospect_generator.html" },
+  { name:"휴무 공지 생성기", desc:"휴무 안내 메일 생성", icon:"🗓️", url:"tools/holiday_notice_generator.html" }
+];
+
+/* ---------------- 상태 ---------------- */
+let isAdmin = localStorage.getItem('st_admin') === '1';
+let hubLinks = JSON.parse(localStorage.getItem('st_hub_links') || 'null') || DEFAULT_HUB_LINKS;
+
+/* ---------------- 탭 전환 ---------------- */
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    document.getElementById('fabNew').style.display = btn.dataset.view==='notice' ? 'flex' : 'none';
+  });
+});
+document.getElementById('fabNew').style.display = 'flex';
+
+/* ---------------- 모달 공통 ---------------- */
+function open(id){ document.getElementById(id).classList.add('show'); }
+function close(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('[data-close]').forEach(el=>{
+  el.addEventListener('click', ()=>close(el.dataset.close));
+});
+
+/* ---------------- 관리자 PIN ---------------- */
+const lockBtn = document.getElementById('lockBtn');
+function refreshAdminUI(){
+  lockBtn.classList.toggle('unlocked', isAdmin);
+  lockBtn.textContent = isAdmin ? '🔓' : '🔒';
+  document.getElementById('hubGrid').parentElement.classList.toggle('admin-mode', isAdmin);
+}
+lockBtn.addEventListener('click', ()=>{
+  if(isAdmin){ isAdmin=false; localStorage.setItem('st_admin','0'); refreshAdminUI(); return; }
+  document.getElementById('pinInput').value='';
+  open('pinOverlay');
+});
+document.getElementById('pinSubmit').addEventListener('click', ()=>{
+  const val = document.getElementById('pinInput').value;
+  if(val === ADMIN_PIN){
+    isAdmin = true; localStorage.setItem('st_admin','1');
+    refreshAdminUI(); close('pinOverlay');
+  } else {
+    alert('PIN이 올바르지 않습니다.');
+  }
+});
+refreshAdminUI();
+
+/* ---------------- 공휴일 데이터 (2026년, 정부/공식 발표 기준 조사) ----------------
+   한국: 인사혁신처 2026년 관공서 공휴일 안내 기준
+   일본: officeholidays.com 2026 Japan 공식 목록 기준
+   중국: 中国国务院办公厅(국무원) 2026년 공휴일 통지(2025.11.4 발표) 기준 */
+const HOLIDAY_RANGES = [
+  // 한국
+  {c:'kr', s:'2026-01-01', e:'2026-01-01', n:'신정'},
+  {c:'kr', s:'2026-02-16', e:'2026-02-18', n:'설날 연휴'},
+  {c:'kr', s:'2026-03-01', e:'2026-03-01', n:'삼일절'},
+  {c:'kr', s:'2026-03-02', e:'2026-03-02', n:'대체공휴일(삼일절)'},
+  {c:'kr', s:'2026-05-01', e:'2026-05-01', n:'근로자의 날(법정휴일)'},
+  {c:'kr', s:'2026-05-05', e:'2026-05-05', n:'어린이날'},
+  {c:'kr', s:'2026-05-24', e:'2026-05-24', n:'부처님오신날'},
+  {c:'kr', s:'2026-05-25', e:'2026-05-25', n:'대체공휴일(부처님오신날)'},
+  {c:'kr', s:'2026-06-03', e:'2026-06-03', n:'전국동시지방선거(임시공휴일)'},
+  {c:'kr', s:'2026-06-06', e:'2026-06-06', n:'현충일'},
+  {c:'kr', s:'2026-07-17', e:'2026-07-17', n:'제헌절'},
+  {c:'kr', s:'2026-08-15', e:'2026-08-15', n:'광복절'},
+  {c:'kr', s:'2026-08-17', e:'2026-08-17', n:'대체공휴일(광복절)'},
+  {c:'kr', s:'2026-09-24', e:'2026-09-26', n:'추석 연휴'},
+  {c:'kr', s:'2026-10-03', e:'2026-10-03', n:'개천절'},
+  {c:'kr', s:'2026-10-05', e:'2026-10-05', n:'대체공휴일(개천절)'},
+  {c:'kr', s:'2026-10-09', e:'2026-10-09', n:'한글날'},
+  {c:'kr', s:'2026-12-25', e:'2026-12-25', n:'크리스마스'},
+  // 일본
+  {c:'jp', s:'2026-01-01', e:'2026-01-01', n:'元日 (신정)'},
+  {c:'jp', s:'2026-01-12', e:'2026-01-12', n:'成人の日 (성인의날)'},
+  {c:'jp', s:'2026-02-11', e:'2026-02-11', n:'建国記念の日 (건국기념일)'},
+  {c:'jp', s:'2026-02-23', e:'2026-02-23', n:'天皇誕生日 (천황탄생일)'},
+  {c:'jp', s:'2026-03-20', e:'2026-03-20', n:'春分の日 (춘분의날)'},
+  {c:'jp', s:'2026-04-29', e:'2026-04-29', n:'昭和の日 (쇼와의날)'},
+  {c:'jp', s:'2026-05-04', e:'2026-05-04', n:'みどりの日 (녹색의날)'},
+  {c:'jp', s:'2026-05-05', e:'2026-05-05', n:'こどもの日 (어린이날)'},
+  {c:'jp', s:'2026-05-06', e:'2026-05-06', n:'憲法記念日 대체 (헌법기념일)'},
+  {c:'jp', s:'2026-07-20', e:'2026-07-20', n:'海の日 (바다의날)'},
+  {c:'jp', s:'2026-08-11', e:'2026-08-11', n:'山の日 (산의날)'},
+  {c:'jp', s:'2026-09-21', e:'2026-09-21', n:'敬老の日 (경로의날)'},
+  {c:'jp', s:'2026-09-22', e:'2026-09-22', n:'国民の休日 (실버위크 임시휴일)'},
+  {c:'jp', s:'2026-09-23', e:'2026-09-23', n:'秋分の日 (추분의날)'},
+  {c:'jp', s:'2026-10-12', e:'2026-10-12', n:'スポーツの日 (스포츠의날)'},
+  {c:'jp', s:'2026-11-03', e:'2026-11-03', n:'文化の日 (문화의날)'},
+  {c:'jp', s:'2026-11-23', e:'2026-11-23', n:'勤労感謝の日 (근로감사의날)'},
+  // 중국
+  {c:'cn', s:'2026-01-01', e:'2026-01-03', n:'元旦 (신정연휴)'},
+  {c:'cn', s:'2026-02-15', e:'2026-02-23', n:'春节 (춘절/중국설)'},
+  {c:'cn', s:'2026-04-04', e:'2026-04-06', n:'清明节 (청명절)'},
+  {c:'cn', s:'2026-05-01', e:'2026-05-05', n:'劳动节 (노동절)'},
+  {c:'cn', s:'2026-06-19', e:'2026-06-21', n:'端午节 (단오절)'},
+  {c:'cn', s:'2026-09-25', e:'2026-09-27', n:'中秋节 (중추절)'},
+  {c:'cn', s:'2026-10-01', e:'2026-10-07', n:'国庆节 (국경절/골든위크)'}
+];
+
+function expandHolidays(){
+  const map = {};
+  // 주의: toISOString()은 UTC로 변환되어 한국(UTC+9) 등에서 하루 밀리는 버그가 생기므로
+  // 로컬 getFullYear/getMonth/getDate로만 날짜 키를 만든다.
+  const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  HOLIDAY_RANGES.forEach(h=>{
+    let d = new Date(h.s+'T00:00:00');
+    const end = new Date(h.e+'T00:00:00');
+    while(d <= end){
+      const key = fmt(d);
+      (map[key] = map[key] || []).push({c:h.c, n:h.n});
+      d.setDate(d.getDate()+1);
+    }
+  });
+  return map;
+}
+const HOLIDAY_MAP = expandHolidays();
+
+/* ---------------- 캘린더 ---------------- */
+let calYear, calMonth;
+(function initCalDate(){
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+})();
+let noticesCache = []; // { date:'YYYY-MM-DD', author, content }
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+function dateKey(y,m,d){ return `${y}-${pad2(m+1)}-${pad2(d)}`; }
+
+function renderCalendar(){
+  document.getElementById('calTitle').textContent = `${calYear}년 ${calMonth+1}월`;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  const startWeekday = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrevMonth = new Date(calYear, calMonth, 0).getDate();
+  const now = new Date();
+  const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const cells = [];
+  for(let i=startWeekday-1; i>=0; i--){
+    cells.push({y:calMonth===0?calYear-1:calYear, m:calMonth===0?11:calMonth-1, d:daysInPrevMonth-i, outside:true});
+  }
+  for(let d=1; d<=daysInMonth; d++){
+    cells.push({y:calYear, m:calMonth, d, outside:false});
+  }
+  let next=1;
+  while(cells.length % 7 !== 0){
+    cells.push({y:calMonth===11?calYear+1:calYear, m:calMonth===11?0:calMonth+1, d:next++, outside:true});
+  }
+
+  cells.forEach((cell, idx)=>{
+    const key = dateKey(cell.y, cell.m, cell.d);
+    const weekday = idx % 7;
+    const holidays = HOLIDAY_MAP[key] || [];
+    const notices = noticesCache.filter(n=>n.date===key);
+
+    const el = document.createElement('div');
+    el.className = 'cal-day' + (cell.outside?' outside':'') + (key===todayKey?' today':'') + (weekday===0?' sun':'') + (weekday===6?' sat':'');
+
+    // 한국 공휴일은 이름을 직접 텍스트로 표시, 일본/중국은 점으로만 구분 (공간 제약)
+    const krHoliday = holidays.find(h=>h.c==='kr');
+    let dotsHtml = '';
+    ['jp','cn'].forEach(c=>{
+      if(holidays.some(h=>h.c===c)) dotsHtml += `<i class="${c}"></i>`;
+    });
+
+    el.innerHTML = `
+      <div class="num">${cell.d}</div>
+      ${krHoliday ? `<div class="kr-label">${krHoliday.n}</div>` : ''}
+      ${dotsHtml ? `<div class="dots">${dotsHtml}</div>` : ''}
+      ${notices.length ? `<div class="ev-chip">${notices.length>1?notices.length+'건 공지':'공지 1건'}</div>` : ''}
+    `;
+    el.addEventListener('click', ()=>openDayDetail(key, holidays, notices));
+    grid.appendChild(el);
+  });
+}
+
+function openDayDetail(key, holidays, notices){
+  const [y,m,d] = key.split('-').map(Number);
+  document.getElementById('dayModalTitle').textContent = `${y}년 ${m}월 ${d}일`;
+  const countryName = {kr:'한국', jp:'일본', cn:'중국'};
+  const hEl = document.getElementById('dayHolidayList');
+  hEl.innerHTML = holidays.length
+    ? holidays.map(h=>`<span class="day-holiday-tag ${h.c}">${countryName[h.c]} · ${h.n}</span>`).join('')
+    : '<p class="hint" style="margin:0;">이 날짜에 등록된 공휴일이 없습니다.</p>';
+  const nEl = document.getElementById('dayNoticeList');
+  if(notices.length){
+    nEl.innerHTML = notices.map(()=>`<div class="day-notice-item"><div class="t"></div><div class="c"></div></div>`).join('');
+    nEl.querySelectorAll('.day-notice-item').forEach((row, i)=>{
+      row.querySelector('.t').textContent = notices[i].author || '익명';
+      row.querySelector('.c').textContent = notices[i].content || '';
+    });
+  } else {
+    nEl.innerHTML = '<p class="hint" style="margin:0;">이 날짜에 연결된 공지사항이 없습니다.</p>';
+  }
+  open('dayOverlay');
+}
+
+document.getElementById('calPrev').addEventListener('click', ()=>{
+  calMonth--; if(calMonth<0){ calMonth=11; calYear--; }
+  renderCalendar();
+});
+document.getElementById('calNext').addEventListener('click', ()=>{
+  calMonth++; if(calMonth>11){ calMonth=0; calYear++; }
+  renderCalendar();
+});
+renderCalendar();
+
+/* ---------------- 업무 도구 뷰어 (iframe) ---------------- */
+function openTool(url, name){
+  document.getElementById('toolViewerTitle').textContent = name;
+  document.getElementById('toolViewerFrame').src = url;
+  document.getElementById('toolViewer').classList.add('show');
+}
+function closeToolViewer(){
+  document.getElementById('toolViewer').classList.remove('show');
+  document.getElementById('toolViewerFrame').src = 'about:blank';
+}
+document.getElementById('toolViewerClose').addEventListener('click', closeToolViewer);
+
+/* ---------------- 허브 렌더 ---------------- */
+function renderHub(){
+  const grid = document.getElementById('hubGrid');
+  grid.innerHTML = '';
+  hubLinks.forEach((item, idx)=>{
+    const a = document.createElement('div');
+    a.className = 'hub-card';
+    a.setAttribute('role','button');
+    a.dataset.url = item.url; a.dataset.name = item.name;
+    a.innerHTML = `
+      <span class="del-x" data-idx="${idx}">✕</span>
+      <div class="ico">${item.icon||'🔗'}</div>
+      <div class="name">${item.name}</div>
+      <div class="desc">${item.desc||''}</div>
+    `;
+    grid.appendChild(a);
+  });
+  grid.querySelectorAll('.hub-card').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.classList.contains('del-x')) return;
+      if(!card.dataset.url || card.dataset.url === '#'){
+        alert('아직 연결된 주소가 없습니다.');
+        return;
+      }
+      // 외부(http/https) 링크는 새 탭으로, 내부 tools/ 링크는 iframe으로
+      if(/^https?:\/\//i.test(card.dataset.url)){
+        window.open(card.dataset.url, '_blank', 'noopener');
+      } else {
+        openTool(card.dataset.url, card.dataset.name);
+      }
+    });
+  });
+  grid.querySelectorAll('.del-x').forEach(x=>{
+    x.addEventListener('click', (e)=>{
+      e.preventDefault(); e.stopPropagation();
+      if(confirm('이 도구 링크를 삭제할까요?')){
+        hubLinks.splice(Number(x.dataset.idx),1);
+        localStorage.setItem('st_hub_links', JSON.stringify(hubLinks));
+        renderHub();
+      }
+    });
+  });
+}
+renderHub();
+
+document.getElementById('addHubCardBtn').addEventListener('click', ()=>{
+  document.getElementById('hubName').value='';
+  document.getElementById('hubDesc').value='';
+  document.getElementById('hubUrl').value='';
+  open('hubOverlay');
+});
+document.getElementById('hubSubmit').addEventListener('click', ()=>{
+  const name = document.getElementById('hubName').value.trim();
+  const url = document.getElementById('hubUrl').value.trim();
+  if(!name || !url){ alert('이름과 URL을 입력해주세요.'); return; }
+  hubLinks.push({ name, desc:document.getElementById('hubDesc').value.trim(), url, icon:'🔗' });
+  localStorage.setItem('st_hub_links', JSON.stringify(hubLinks));
+  renderHub(); close('hubOverlay');
+});
+
+/* ---------------- 새 공지 브라우저 알림 (앱을 켜놓고 있을 때만 동작) ----------------
+   계정/서버 없이 동작하는 가벼운 방식이라, 앱을 완전히 종료하거나
+   폰이 잠겨있을 때는 알림이 오지 않습니다. iOS Safari는 이 방식의 알림을
+   지원하지 않아 아이폰에서는 이 버튼이 동작하지 않을 수 있습니다. */
+const notifyBtn = document.getElementById('notifyBtn');
+const notifyHint = document.getElementById('notifyHint');
+function refreshNotifyBtn(){
+  if(!('Notification' in window)){
+    notifyBtn.textContent = '🔕 이 브라우저 미지원';
+    notifyBtn.disabled = true;
+    notifyHint.textContent = '⚠️ 이 브라우저(주로 iOS Safari)는 알림 기능을 지원하지 않습니다. 안드로이드 Chrome, PC Chrome/Edge에서는 정상 동작합니다.';
+    return;
+  }
+  if(Notification.permission === 'granted'){
+    notifyBtn.textContent = '🔔 알림 켜짐';
+    notifyHint.textContent = '앱을 켜놓은 상태에서만 새 공지 알림이 옵니다. 앱을 완전히 종료하면 알림이 오지 않습니다.';
+  } else if(Notification.permission === 'denied'){
+    notifyBtn.textContent = '🔕 알림 차단됨';
+    notifyHint.textContent = '브라우저 설정에서 이 사이트의 알림 권한을 직접 허용해야 다시 켤 수 있습니다.';
+  } else {
+    notifyBtn.textContent = '🔔 알림 받기';
+    notifyHint.textContent = '앱을 켜놓은 상태에서만 동작하는 알림입니다 (완전 종료·잠금 화면에서는 안 옴). iOS Safari는 지원하지 않습니다.';
+  }
+}
+notifyBtn.addEventListener('click', async ()=>{
+  if(!('Notification' in window)) return;
+  if(Notification.permission === 'default'){
+    await Notification.requestPermission();
+  }
+  refreshNotifyBtn();
+});
+refreshNotifyBtn();
+
+let seenNoticeIds = JSON.parse(localStorage.getItem('st_seen_notice_ids') || 'null');
+let isFirstNoticeLoad = seenNoticeIds === null;
+if(!seenNoticeIds) seenNoticeIds = [];
+
+function checkNewNotices(rows){
+  const currentIds = rows.map(r=>String(r.id));
+  if(!isFirstNoticeLoad && 'Notification' in window && Notification.permission === 'granted'){
+    rows.forEach(r=>{
+      if(!seenNoticeIds.includes(String(r.id))){
+        try{
+          new Notification('삼통 공지사항', {
+            body: `${r['작성자']||'익명'}: ${(r['내용']||'').slice(0,60)}`,
+            icon: 'icon-192.png'
+          });
+        }catch(e){}
+      }
+    });
+  }
+  seenNoticeIds = currentIds;
+  localStorage.setItem('st_seen_notice_ids', JSON.stringify(seenNoticeIds));
+  isFirstNoticeLoad = false;
+}
+
+/* ---------------- 공지사항 (Google Sheet 연동) ---------------- */
+async function callApi(payload){
+  const res = await fetch(SCRIPT_URL, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'}, // Apps Script CORS preflight 회피
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
+async function loadNotices(){
+  const list = document.getElementById('noticeList');
+  if(SCRIPT_URL.includes('여기에')){
+    list.innerHTML = '<div class="empty-state">아직 Apps Script URL이 연결되지 않았습니다.<br>코드 상단의 SCRIPT_URL 값을 채워주세요.</div>';
+    return;
+  }
+  list.innerHTML = '<div class="loading-state">불러오는 중…</div>';
+  try{
+    const res = await fetch(SCRIPT_URL);
+    const rows = await res.json();
+    checkNewNotices(rows);
+    noticesCache = rows
+      .filter(r=>r['관련날짜'])
+      .map(r=>({date:r['관련날짜'], author:r['작성자'], content:r['내용']}));
+    if(typeof renderCalendar === 'function') renderCalendar();
+    if(!rows.length){
+      list.innerHTML = '<div class="empty-state">등록된 공지사항이 없습니다.<br>오른쪽 아래 + 버튼으로 첫 공지를 작성해보세요.</div>';
+      return;
+    }
+    rows.sort((a,b)=> new Date(b['작성일시']) - new Date(a['작성일시']));
+    list.innerHTML = '';
+    rows.forEach(row=>{
+      const el = document.createElement('div');
+      el.className = 'ticket';
+      const dt = row['작성일시'] ? new Date(row['작성일시']) : null;
+      const dtStr = dt ? `${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}` : '';
+      const dateBadge = row['관련날짜'] ? `<span>📅 ${row['관련날짜']}</span>` : '';
+      el.innerHTML = `
+        <div class="stub"><span class="id">NOTE-${String(row.id).slice(-4)}</span><span style="display:flex;gap:8px;">${dateBadge}<span>${dtStr}</span></span></div>
+        <div class="body">
+          <div class="content"></div>
+          <div class="meta">
+            <span class="author"></span>
+            <span class="actions">
+              <button class="btn small ghost" data-act="edit">수정</button>
+              <button class="btn small rust ghost" data-act="del">삭제</button>
+            </span>
+          </div>
+        </div>`;
+      el.querySelector('.content').textContent = row['내용'] || '';
+      el.querySelector('.author').textContent = row['작성자'] || '익명';
+      el.querySelector('[data-act="edit"]').addEventListener('click', ()=>openEditNotice(row));
+      el.querySelector('[data-act="del"]').addEventListener('click', ()=>deleteNotice(row.id));
+      list.appendChild(el);
+    });
+  }catch(err){
+    list.innerHTML = '<div class="empty-state">불러오지 못했습니다. Apps Script 배포(액세스 권한: 모든 사용자)를 확인해주세요.</div>';
+  }
+}
+
+function openEditNotice(row){
+  document.getElementById('noticeModalTitle').textContent = '공지 수정';
+  document.getElementById('noticeAuthor').value = row['작성자'] || '';
+  document.getElementById('noticeContent').value = row['내용'] || '';
+  document.getElementById('noticeDate').value = row['관련날짜'] || '';
+  document.getElementById('noticeEditId').value = row.id;
+  open('noticeOverlay');
+}
+document.getElementById('fabNew').addEventListener('click', ()=>{
+  document.getElementById('noticeModalTitle').textContent = '새 공지';
+  document.getElementById('noticeAuthor').value = '';
+  document.getElementById('noticeContent').value = '';
+  document.getElementById('noticeDate').value = '';
+  document.getElementById('noticeEditId').value = '';
+  open('noticeOverlay');
+});
+document.getElementById('noticeSubmit').addEventListener('click', async ()=>{
+  const author = document.getElementById('noticeAuthor').value.trim() || '익명';
+  const content = document.getElementById('noticeContent').value.trim();
+  const relatedDate = document.getElementById('noticeDate').value; // 'YYYY-MM-DD' or ''
+  const editId = document.getElementById('noticeEditId').value;
+  if(!content){ alert('내용을 입력해주세요.'); return; }
+  const btn = document.getElementById('noticeSubmit');
+  btn.disabled = true; btn.textContent = '처리 중…';
+  try{
+    if(editId){
+      await callApi({ action:'edit', id:editId, author, content, relatedDate });
+    } else {
+      await callApi({ action:'add', author, content, relatedDate });
+    }
+    close('noticeOverlay');
+    // 날짜를 입력했다면, 캘린더를 그 날짜가 있는 달로 바로 이동시켜서
+    // 탭을 넘어갔을 때 바로 보이도록 함
+    if(relatedDate){
+      const [ry, rm] = relatedDate.split('-').map(Number);
+      if(ry && rm){ calYear = ry; calMonth = rm - 1; }
+    }
+    loadNotices();
+  }catch(e){
+    alert('저장에 실패했습니다. 잠시 후 다시 시도해주세요.');
+  }finally{
+    btn.disabled = false; btn.textContent = '등록';
+  }
+});
+async function deleteNotice(id){
+  if(!confirm('이 알림을 삭제할까요? 모든 사람의 화면에서 함께 삭제됩니다.')) return;
+  try{
+    await callApi({ action:'delete', id });
+    loadNotices();
+  }catch(e){
+    alert('삭제에 실패했습니다.');
+  }
+}
+
+loadNotices();
+
+/* 60초마다 새 공지 확인 (탭이 보이는 상태일 때만) — 알림 권한을 켜둔 경우에만 실제 알림이 뜸 */
+setInterval(()=>{
+  if(document.visibilityState === 'visible') loadNotices();
+}, 60000);
+
+/* ---------------- 서비스워커 등록 (설치 가능성 확보) ---------------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
