@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLP 컨테이너 로딩 플래너</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#161d2e; --panel2:#1c2438; --border:#2a3350;
+    --text:#e8ecf6; --sub:#93a0c0; --accent:#4f8cff; --accent2:#ff9f43;
+    --danger:#ff5c5c; --ok:#3ddc97; --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Segoe UI',-apple-system,'Malgun Gothic',sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+  }
+  header{
+    padding:18px 24px; border-bottom:1px solid var(--border);
+    display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+  }
+  header h1{font-size:20px; margin:0;}
+  header p{margin:0; color:var(--sub); font-size:13px;}
+  .layout{
+    display:flex; gap:16px; padding:16px; align-items:flex-start; flex-wrap:wrap;
+  }
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; flex:1 1 380px; min-width:340px;
+  }
+  .viewer-panel{flex:2 1 560px; min-width:400px; display:flex; flex-direction:column; gap:12px;}
+  h2{font-size:14px; margin:0 0 12px; color:var(--sub); text-transform:uppercase; letter-spacing:.04em;}
+  label{font-size:12px; color:var(--sub); display:block; margin-bottom:4px;}
+  .row{display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;}
+  .row > div{flex:1; min-width:70px;}
+  select, input{
+    width:100%; padding:7px 8px; background:var(--panel2); border:1px solid var(--border);
+    border-radius:6px; color:var(--text); font-size:13px;
+  }
+  input:focus, select:focus{outline:1px solid var(--accent);}
+  button{
+    cursor:pointer; border:none; border-radius:6px; padding:8px 14px; font-size:13px; font-weight:600;
+  }
+  .btn-primary{background:var(--accent); color:white;}
+  .btn-primary:hover{background:#3d7ae8;}
+  .btn-add{background:var(--panel2); color:var(--text); border:1px solid var(--border); width:100%; margin-top:4px;}
+  .btn-add:hover{border-color:var(--accent);}
+  .btn-del{background:transparent; color:var(--danger); padding:4px 8px; font-size:16px; line-height:1;}
+  table{width:100%; border-collapse:collapse; font-size:12px;}
+  th{color:var(--sub); text-align:left; font-weight:500; padding:4px 6px; border-bottom:1px solid var(--border);}
+  td{padding:4px 6px; border-bottom:1px solid var(--border);}
+  td input{padding:5px 6px; font-size:12px;}
+  .swatch{width:14px; height:14px; border-radius:3px; display:inline-block; vertical-align:middle;}
+  .cargo-table-wrap{max-height:260px; overflow-y:auto; margin-bottom:8px;}
+  .summary{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .stat{background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px;}
+  .stat .label{font-size:11px; color:var(--sub);}
+  .stat .value{font-size:20px; font-weight:700; margin-top:2px;}
+  .stat .value.warn{color:var(--danger);}
+  .bar{height:6px; border-radius:3px; background:var(--border); margin-top:6px; overflow:hidden;}
+  .bar > div{height:100%; background:var(--accent);}
+  .bar > div.warn{background:var(--danger);}
+  .unplaced-box{margin-top:10px; font-size:12px; color:var(--danger); display:none;}
+  .unplaced-box.show{display:block;}
+  .viewport{
+    position:relative; height:460px; background:radial-gradient(circle at 50% 30%, #1a2338, #0c111d);
+    border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; cursor:grab;
+    perspective:1400px;
+  }
+  .viewport:active{cursor:grabbing;}
+  .scene{position:absolute; top:50%; left:50%; transform-style:preserve-3d;}
+  .rig{position:absolute; top:0; left:0; transform-style:preserve-3d;}
+  .box3d{position:absolute; top:0; left:0; transform-style:preserve-3d;}
+  .face{position:absolute; top:0; left:0; box-sizing:border-box;}
+  .hint{position:absolute; bottom:10px; left:12px; font-size:11px; color:var(--sub); pointer-events:none;}
+  .view-controls{position:absolute; top:10px; right:10px; display:flex; gap:6px;}
+  .view-controls button{background:rgba(22,29,46,.85); color:var(--text); border:1px solid var(--border); padding:5px 9px; font-size:12px;}
+  .legend{display:flex; flex-wrap:wrap; gap:8px 16px; font-size:12px; padding:2px 2px;}
+  .legend .item{display:flex; align-items:center; gap:6px; color:var(--sub);}
+  .legend .item b{color:var(--text); font-weight:600;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📦 CLP 컨테이너 로딩 플래너</h1>
+  <p>컨테이너 규격과 화물 목록을 입력하면 적재 시뮬레이션과 적재율을 계산합니다.</p>
+</header>
+
+<div class="layout">
+
+  <div class="panel" id="control-panel">
+    <h2>컨테이너 규격</h2>
+    <div class="row">
+      <div style="flex:2;">
+        <label>컨테이너 타입</label>
+        <select id="containerPreset"></select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>길이 L (M)</label><input type="number" id="cL" value="12.03" step="0.01" min="0"></div>
+      <div><label>폭 W (M)</label><input type="number" id="cW" value="2.35" step="0.01" min="0"></div>
+      <div><label>높이 H (M)</label><input type="number" id="cH" value="2.69" step="0.01" min="0"></div>
+    </div>
+    <div class="row">
+      <div><label>최대 적재중량 (kg)</label><input type="number" id="cPayload" value="26580"></div>
+    </div>
+
+    <h2 style="margin-top:18px;">화물 목록</h2>
+    <div class="cargo-table-wrap">
+      <table id="cargoTable">
+        <thead>
+          <tr>
+            <th></th><th>품명</th><th>L(M)</th><th>W(M)</th><th>H(M)</th><th>중량(kg)</th><th>수량</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="cargoBody"></tbody>
+      </table>
+    </div>
+    <button class="btn-add" id="addRowBtn">+ 화물 추가</button>
+    <datalist id="cargoNamePresets">
+      <option value="파레트 (T-11)">
+      <option value="파레트 (T-12)">
+      <option value="유로파레트">
+    </datalist>
+
+    <button class="btn-primary" id="calcBtn" style="width:100%; margin-top:16px; padding:12px;">적재 계산 실행</button>
+
+    <div class="summary">
+      <div class="stat">
+        <div class="label">부피 적재율</div>
+        <div class="value" id="volPct">0%</div>
+        <div class="bar"><div id="volBar" style="width:0%"></div></div>
+      </div>
+      <div class="stat">
+        <div class="label">중량 적재율</div>
+        <div class="value" id="wtPct">0%</div>
+        <div class="bar"><div id="wtBar" style="width:0%"></div></div>
+      </div>
+      <div class="stat">
+        <div class="label">적재 박스 수</div>
+        <div class="value" id="boxCount">0 / 0</div>
+      </div>
+      <div class="stat">
+        <div class="label">총 중량</div>
+        <div class="value" id="totalWeight">0 kg</div>
+      </div>
+    </div>
+    <div class="unplaced-box" id="unplacedBox"></div>
+  </div>
+
+  <div class="viewer-panel">
+    <div class="panel" style="flex:1;">
+      <h2>3D 적재 시뮬레이션</h2>
+      <div class="viewport" id="viewport">
+        <div class="scene" id="scene">
+          <div class="rig" id="rig"></div>
+        </div>
+        <div class="view-controls">
+          <button id="resetViewBtn">보기 초기화</button>
+        </div>
+        <div class="hint">드래그로 회전 · 휠로 확대/축소</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>범례</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---------- Container presets (internal dims M, max payload kg) ----------
+const PRESETS = {
+  "20DC": {label:"20ft Dry Container", l:5.89, w:2.35, h:2.39, payload:28200},
+  "40DC": {label:"40ft Dry Container", l:12.03, w:2.35, h:2.39, payload:26700},
+  "40HC": {label:"40ft High Cube", l:12.03, w:2.35, h:2.69, payload:26580},
+  "45HC": {label:"45ft High Cube", l:13.56, w:2.35, h:2.69, payload:25600},
+  "custom": {label:"직접 입력", l:12.03, w:2.35, h:2.69, payload:26580}
+};
+const presetSel = document.getElementById('containerPreset');
+Object.keys(PRESETS).forEach(key=>{
+  const opt = document.createElement('option');
+  opt.value = key; opt.textContent = PRESETS[key].label;
+  presetSel.appendChild(opt);
+});
+presetSel.value = "40HC";
+presetSel.addEventListener('change', ()=>{
+  const p = PRESETS[presetSel.value];
+  document.getElementById('cL').value = p.l;
+  document.getElementById('cW').value = p.w;
+  document.getElementById('cH').value = p.h;
+  document.getElementById('cPayload').value = p.payload;
+});
+
+// ---------- Cargo rows ----------
+const COLORS = ['#4f8cff','#ff9f43','#3ddc97','#ff5c8a','#a685ff','#ffd166','#5ce1e6','#ff7b54','#95d5b2','#c1a3ff'];
+let cargoRows = [];
+let rowIdSeq = 0;
+
+// 품명에 파레트 규격을 입력하면 L/W를 표준 치수로 자동 채워줍니다 (높이/중량은 적재물에 따라 다르므로 직접 입력)
+const PALLET_PRESETS = {
+  '파레트 (T-11)': {l:1.1, w:1.1},
+  '파레트 (T-12)': {l:1.2, w:1.0},
+  '유로파레트': {l:1.2, w:0.8},
+};
+
+function addCargoRow(defaults){
+  const id = rowIdSeq++;
+  cargoRows.push(Object.assign({
+    id, name:`화물 ${cargoRows.length+1}`, l:1, w:1, h:1, weight:50, qty:10,
+    color: COLORS[cargoRows.length % COLORS.length]
+  }, defaults||{}));
+  renderCargoTable();
+}
+
+function removeCargoRow(id){
+  cargoRows = cargoRows.filter(r=>r.id!==id);
+  renderCargoTable();
+}
+
+function renderCargoTable(){
+  const body = document.getElementById('cargoBody');
+  body.innerHTML = '';
+  cargoRows.forEach(row=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="swatch" style="background:${row.color}"></span></td>
+      <td><input data-field="name" list="cargoNamePresets" value="${row.name}" style="width:70px;"></td>
+      <td><input data-field="l" type="number" step="0.01" min="0" value="${row.l}" style="width:55px;"></td>
+      <td><input data-field="w" type="number" step="0.01" min="0" value="${row.w}" style="width:55px;"></td>
+      <td><input data-field="h" type="number" step="0.01" min="0" value="${row.h}" style="width:55px;"></td>
+      <td><input data-field="weight" type="number" value="${row.weight}" style="width:55px;"></td>
+      <td><input data-field="qty" type="number" value="${row.qty}" style="width:45px;"></td>
+      <td><button class="btn-del" data-del="${row.id}">×</button></td>
+    `;
+    tr.querySelectorAll('input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{
+        const field = inp.dataset.field;
+        row[field] = (field==='name') ? inp.value : parseFloat(inp.value)||0;
+        if (field==='name' && PALLET_PRESETS[inp.value]){
+          Object.assign(row, PALLET_PRESETS[inp.value]);
+          renderCargoTable();
+        }
+      });
+    });
+    tr.querySelector('[data-del]').addEventListener('click', ()=>removeCargoRow(row.id));
+    body.appendChild(tr);
+  });
+}
+document.getElementById('addRowBtn').addEventListener('click', ()=>addCargoRow());
+
+// seed example rows
+addCargoRow({name:'박스 A (대형)', l:1.2, w:1.0, h:1.0, weight:80, qty:12, color:COLORS[0]});
+addCargoRow({name:'박스 B (소형)', l:0.6, w:0.4, h:0.4, weight:15, qty:40, color:COLORS[1]});
+
+// ---------- Packing algorithm (simple 3D shelf / next-fit) ----------
+function packItems(CL, CW, CH, items){
+  let units = [];
+  items.forEach(it=>{
+    for(let i=0;i<Math.max(0,Math.round(it.qty));i++){
+      units.push({name:it.name, l:it.l, w:it.w, h:it.h, weight:it.weight, color:it.color});
+    }
+  });
+  // largest volume first for more stable stacking
+  units.sort((a,b)=> (b.l*b.w*b.h) - (a.l*a.w*a.h));
+
+  const placed = [];
+  const unplaced = [];
+  let cursorX=0, cursorY=0, cursorZ=0, rowDepth=0, layerHeight=0;
+
+  units.forEach(u=>{
+    if (u.l>CL || u.w>CW || u.h>CH){ unplaced.push(u); return; }
+
+    if (cursorX + u.l > CL){
+      cursorX = 0;
+      cursorY += rowDepth;
+      rowDepth = 0;
+    }
+    if (cursorY + u.w > CW){
+      cursorX = 0; cursorY = 0;
+      cursorZ += layerHeight;
+      layerHeight = 0;
+      rowDepth = 0;
+    }
+    if (cursorZ + u.h > CH){
+      unplaced.push(u);
+      return;
+    }
+    placed.push(Object.assign({x:cursorX, y:cursorY, z:cursorZ}, u));
+    cursorX += u.l;
+    rowDepth = Math.max(rowDepth, u.w);
+    layerHeight = Math.max(layerHeight, u.h);
+  });
+
+  return {placed, unplaced};
+}
+
+// ---------- 3D rendering ----------
+let scale = 0.4;
+const rig = document.getElementById('rig');
+const scene = document.getElementById('scene');
+
+function makeBox3D(lCm, hCm, wCm, color, wireframe){
+  const L = lCm*scale, H = hCm*scale, W = wCm*scale;
+  const box = document.createElement('div');
+  box.className = 'box3d';
+  box.style.width = L+'px';
+  box.style.height = H+'px';
+  const faces = [
+    [L,H, `translateZ(${W/2}px)`],
+    [L,H, `rotateY(180deg) translateZ(${W/2}px)`],
+    [W,H, `rotateY(90deg) translateZ(${L/2}px)`],
+    [W,H, `rotateY(-90deg) translateZ(${L/2}px)`],
+    [L,W, `rotateX(90deg) translateZ(${H/2}px)`],
+    [L,W, `rotateX(-90deg) translateZ(${H/2}px)`],
+  ];
+  faces.forEach(([fw,fh,tr])=>{
+    const f = document.createElement('div');
+    f.className = 'face';
+    f.style.width = fw+'px';
+    f.style.height = fh+'px';
+    f.style.left = (-fw/2)+'px';
+    f.style.top = (-fh/2)+'px';
+    f.style.transform = tr;
+    if (wireframe){
+      f.style.background = 'rgba(79,140,255,0.04)';
+      f.style.border = '1px solid rgba(79,140,255,0.55)';
+    } else {
+      f.style.background = color;
+      f.style.border = '1px solid rgba(0,0,0,0.35)';
+      f.style.opacity = '0.92';
+    }
+    box.appendChild(f);
+  });
+  return box;
+}
+
+function placeBox(el, xCm,yCm,zCm, lCm,wCm,hCm, CH){
+  const cssX = (xCm + lCm/2) * scale;
+  const cssZ = (yCm + wCm/2) * scale;
+  const cssY = (CH - (zCm + hCm/2)) * scale;
+  el.style.transform = `translate3d(${cssX}px, ${cssY}px, ${cssZ}px)`;
+}
+
+let rx=-24, ry=-35, zoom=1;
+function applySceneTransform(){
+  scene.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${zoom})`;
+}
+applySceneTransform();
+
+function renderScene(CL,CW,CH, placed){
+  rig.innerHTML = '';
+  rig.style.transform = `translate3d(${-(CL*scale)/2}px, ${-(CH*scale)/2}px, ${-(CW*scale)/2}px)`;
+
+  const wire = makeBox3D(CL,CH,CW,null,true);
+  placeBox(wire, 0,0,0, CL,CW,CH, CH);
+  rig.appendChild(wire);
+
+  const MAX_RENDER = 400;
+  placed.slice(0, MAX_RENDER).forEach(it=>{
+    const el = makeBox3D(it.l, it.h, it.w, it.color, false);
+    placeBox(el, it.x, it.y, it.z, it.l, it.w, it.h, CH);
+    rig.appendChild(el);
+  });
+}
+
+// ---------- drag rotate + zoom ----------
+const viewport = document.getElementById('viewport');
+let dragging=false, lastX=0, lastY=0;
+viewport.addEventListener('mousedown', e=>{dragging=true; lastX=e.clientX; lastY=e.clientY;});
+window.addEventListener('mouseup', ()=>dragging=false);
+window.addEventListener('mousemove', e=>{
+  if(!dragging) return;
+  ry += (e.clientX-lastX)*0.4;
+  rx -= (e.clientY-lastY)*0.4;
+  rx = Math.max(-85, Math.min(85, rx));
+  lastX=e.clientX; lastY=e.clientY;
+  applySceneTransform();
+});
+viewport.addEventListener('wheel', e=>{
+  e.preventDefault();
+  zoom = Math.max(0.3, Math.min(2.5, zoom - e.deltaY*0.001));
+  applySceneTransform();
+}, {passive:false});
+document.getElementById('resetViewBtn').addEventListener('click', ()=>{
+  rx=-24; ry=-35; zoom=1; applySceneTransform();
+});
+
+// ---------- calculate ----------
+function fmt(n){ return n.toLocaleString('ko-KR', {maximumFractionDigits:1}); }
+
+document.getElementById('calcBtn').addEventListener('click', ()=>{
+  const CL = parseFloat(document.getElementById('cL').value)||0;
+  const CW = parseFloat(document.getElementById('cW').value)||0;
+  const CH = parseFloat(document.getElementById('cH').value)||0;
+  const payload = parseFloat(document.getElementById('cPayload').value)||0;
+
+  if (CL<=0 || CW<=0 || CH<=0){ alert('컨테이너 규격을 올바르게 입력하세요.'); return; }
+
+  scale = 460 / CL;
+
+  const {placed, unplaced} = packItems(CL,CW,CH, cargoRows);
+  renderScene(CL,CW,CH, placed);
+
+  const containerVol = CL*CW*CH;
+  const placedVol = placed.reduce((s,u)=>s+u.l*u.w*u.h, 0);
+  const totalWeight = placed.reduce((s,u)=>s+u.weight, 0);
+  const totalRequested = cargoRows.reduce((s,r)=>s+Math.max(0,Math.round(r.qty)), 0);
+
+  const volPct = containerVol>0 ? (placedVol/containerVol*100) : 0;
+  const wtPct = payload>0 ? (totalWeight/payload*100) : 0;
+
+  document.getElementById('volPct').textContent = fmt(volPct)+'%';
+  document.getElementById('volBar').style.width = Math.min(100,volPct)+'%';
+  document.getElementById('volBar').className = volPct>100 ? 'warn' : '';
+
+  document.getElementById('wtPct').textContent = fmt(wtPct)+'%';
+  document.getElementById('wtBar').style.width = Math.min(100,wtPct)+'%';
+  document.getElementById('wtBar').className = wtPct>100 ? 'warn' : '';
+  document.getElementById('wtPct').className = 'value ' + (wtPct>100?'warn':'');
+
+  document.getElementById('boxCount').textContent = `${placed.length} / ${totalRequested}`;
+  document.getElementById('totalWeight').textContent = `${fmt(totalWeight)} kg`;
+
+  const unplacedBox = document.getElementById('unplacedBox');
+  if (unplaced.length>0){
+    const byName = {};
+    unplaced.forEach(u=>{ byName[u.name] = (byName[u.name]||0)+1; });
+    const list = Object.entries(byName).map(([n,c])=>`${n} ${c}개`).join(', ');
+    unplacedBox.textContent = `⚠ 적재 불가 화물: ${list} — 컨테이너 공간 부족`;
+    unplacedBox.classList.add('show');
+  } else {
+    unplacedBox.classList.remove('show');
+  }
+
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+  const grouped = {};
+  cargoRows.forEach(r=>{ grouped[r.name] = {color:r.color, total:Math.round(r.qty), placed:0}; });
+  placed.forEach(p=>{ if(grouped[p.name]) grouped[p.name].placed++; });
+  Object.entries(grouped).forEach(([name,g])=>{
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<span class="swatch" style="background:${g.color}"></span> ${name}: <b>${g.placed}/${g.total}</b>`;
+    legend.appendChild(el);
+  });
+});
+
+// initial render
+document.getElementById('calcBtn').click();
+</script>
+</body>
+</html>

@@ -1,0 +1,997 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>포워딩 운임 취합기</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --ink: #15171a;
+      --panel-ink: #1e2329;
+      --line: #d9dde3;
+      --line-dark: #2f363f;
+      --paper: #eef1f5;
+      --panel: #ffffff;
+      --input: #f8fafc;
+      --muted: #68717d;
+      --yellow: #ffd400;
+      --red: #d71920;
+      --green: #138a5b;
+      --shadow: 0 12px 26px rgba(21, 23, 26, .10);
+      --sans: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif;
+      --mono: 'Consolas', 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    button, input, textarea, select { font: inherit; }
+
+    .app { min-height: 100vh; background: #f7f8fa; }
+    .topbar {
+      position: relative;
+      min-height: 365px;
+      color: #fff;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(24, 28, 56, .86) 0%, rgba(72, 69, 128, .65) 44%, rgba(0, 0, 0, .28) 70%),
+        radial-gradient(circle at 22% 72%, rgba(255, 214, 0, .55) 0 2px, transparent 3px 100%),
+        radial-gradient(circle at 58% 72%, rgba(255, 255, 255, .70) 0 2px, transparent 3px 100%),
+        linear-gradient(170deg, transparent 0 67%, rgba(215, 25, 32, .92) 67% 100%),
+        linear-gradient(112deg, transparent 0 73%, rgba(255, 196, 0, .98) 73% 100%),
+        linear-gradient(180deg, #6f70a6 0%, #504985 45%, #202733 100%);
+      border-bottom: 1px solid rgba(255,255,255,.36);
+    }
+    .topbar::before {
+      content: "";
+      position: absolute;
+      inset: 82px 0 0;
+      background:
+        linear-gradient(180deg, transparent 0 42%, rgba(255,255,255,.13) 42% 43%, transparent 43%),
+        repeating-linear-gradient(90deg, transparent 0 64px, rgba(255,255,255,.16) 65px 67px, transparent 68px 132px),
+        linear-gradient(170deg, transparent 0 72%, rgba(0,0,0,.72) 72% 100%);
+      opacity: .75;
+      pointer-events: none;
+    }
+    .topbar::after {
+      content: "";
+      position: absolute;
+      right: -84px;
+      top: -28px;
+      width: 420px;
+      height: 500px;
+      background:
+        linear-gradient(105deg, transparent 0 24%, rgba(255,255,255,.24) 24% 28%, rgba(0,0,0,.72) 28% 76%, rgba(255, 180, 0, .96) 76% 100%);
+      transform: skewX(-14deg);
+      opacity: .88;
+      pointer-events: none;
+    }
+    .brand-row { position: relative; z-index: 2; max-width: 1360px; margin: 0 auto; min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 22px; border-bottom: 1px solid rgba(255,255,255,.34); }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .mark { width: 50px; height: 56px; clip-path: polygon(50% 0, 92% 13%, 82% 72%, 50% 100%, 18% 72%, 8% 13%); background: conic-gradient(from 28deg, var(--yellow) 0 25%, #2f3351 25% 68%, var(--red) 68% 100%); color: transparent; box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+    h1 { margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: 0; font-weight: 950; }
+    .sub { margin-top: 4px; color: rgba(255,255,255,.78); font-size: 12px; white-space: normal; }
+    .status-pills { display: flex; flex-wrap: wrap; gap: 26px; justify-content: flex-end; font-weight: 900; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; color: #fff; font-size: 15px; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+    .pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .8; }
+    .hero-copy { position: relative; z-index: 2; max-width: 1360px; margin: 0 auto; padding: 88px 22px 0; text-align: center; text-shadow: 0 2px 12px rgba(0,0,0,.42); }
+    .hero-copy .en { display: block; font-size: 52px; line-height: 1; font-weight: 950; letter-spacing: 0; }
+    .hero-copy .ko { display: block; margin-top: 6px; font-size: 34px; line-height: 1.1; font-weight: 950; }
+
+    .section-nav { position: relative; z-index: 3; max-width: 1360px; height: 68px; margin: -1px auto 0; display: grid; grid-template-columns: 180px repeat(4, 1fr) 180px; }
+    .nav-wing { background: var(--red); clip-path: polygon(0 0, 100% 0, 58% 100%, 0 100%); }
+    .nav-wing.right { background: #ffc20e; clip-path: polygon(42% 0, 100% 0, 100% 100%, 0 100%); }
+    .nav-item { position: relative; display: grid; place-items: center; background: #050505; color: #fff; font-size: 20px; font-weight: 950; }
+    .nav-item::after { content: ""; position: absolute; right: -22px; top: 0; width: 44px; height: 100%; background: #fff; transform: skewX(-38deg); z-index: 2; }
+    .nav-item span { position: relative; z-index: 3; }
+    .nav-item.final::after { display: none; }
+
+    .shell { max-width: 1360px; margin: 0 auto; padding: 58px 22px 42px; }
+    .notice { display: none; position: relative; z-index: 4; max-width: 920px; margin: 14px auto 0; padding: 10px 12px; border-radius: 4px; background: #fff3f3; border: 1px solid #efb6ba; color: #8d1218; font-size: 13px; text-shadow: none; }
+    .grid { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); overflow: hidden; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; background: var(--panel-ink); color: #fff; border-bottom: 3px solid var(--yellow); }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 900; }
+    .panel-kicker { color: rgba(255,255,255,.67); font-size: 12px; }
+    .panel-body { padding: 14px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 116px; gap: 9px; }
+    .field { margin-bottom: 11px; }
+    label { display: block; margin-bottom: 5px; color: #3d4652; font-size: 12px; font-weight: 900; }
+    input, textarea, select { width: 100%; min-height: 38px; border: 1px solid #cfd5dd; border-radius: 4px; background: var(--input); color: var(--ink); padding: 9px 10px; outline: none; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+    textarea { min-height: 360px; resize: vertical; line-height: 1.5; font-family: var(--mono); font-size: 12.5px; white-space: pre; }
+    input:focus, textarea:focus, select:focus { border-color: #c9a600; box-shadow: 0 0 0 3px rgba(255,212,0,.23); background: #fff; }
+
+    .dropzone { border: 1px dashed #9ea7b3; border-radius: 4px; padding: 13px; text-align: center; color: var(--muted); background: #f7f9fb; cursor: pointer; font-size: 12.5px; }
+    .dropzone:focus, .dropzone.dragging { outline: none; border-color: var(--red); background: #fff8d7; }
+    .file-link { display: inline; color: var(--red); font-weight: 900; text-decoration: underline; cursor: pointer; }
+    .ocr-status { display: none; margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .preview { display: none; max-width: 100%; margin-top: 10px; border: 1px solid var(--line); border-radius: 4px; }
+
+    .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .btn { min-height: 38px; border: 1px solid transparent; border-radius: 4px; padding: 9px 13px; cursor: pointer; font-weight: 900; transition: transform .05s, background-color .15s, border-color .15s, opacity .15s; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--yellow); color: var(--ink); border-color: #c9a600; border-bottom-color: var(--red); border-bottom-width: 3px; }
+    .btn-primary:hover { background: #ffe066; }
+    .btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn-dark:hover { background: #2a3037; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #b81218; }
+    .btn-ghost { background: #fff; color: var(--red); border-color: #efb6ba; }
+    .btn-ghost:hover { background: #fff3f3; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .toolbar { display: grid; grid-template-columns: minmax(180px, 1fr) 132px auto; gap: 9px; align-items: end; margin-bottom: 10px; }
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+    .summary-card { background: #f7f9fb; color: var(--ink); border: 1px solid var(--line); border-left: 5px solid var(--yellow); border-radius: 4px; padding: 10px 12px; }
+    .summary-card:nth-child(2) { border-left-color: var(--red); }
+    .summary-card:nth-child(3) { border-left-color: var(--green); }
+    .summary-card strong { display: block; font-size: 24px; line-height: 1; font-family: var(--mono); }
+    .summary-card span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 800; }
+
+    .table-wrap { max-height: 690px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+    table { width: 100%; min-width: 1020px; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+    th { position: sticky; top: 0; z-index: 2; background: #242930; color: #fff; text-align: left; padding: 9px 8px; font-size: 12px; white-space: nowrap; border-bottom: 3px solid var(--yellow); border-right: 1px solid #3b434d; }
+    th:last-child { border-right: 0; }
+    td { border-bottom: 1px solid #e4e8ee; border-right: 1px solid #edf0f4; padding: 2px 3px; vertical-align: top; }
+    td:last-child { border-right: 0; }
+    tbody tr:nth-child(even):not(.group-row) { background: #f8fafc; }
+    tbody tr:hover:not(.group-row) { background: #fff8d6; }
+    td input { min-height: 31px; border: 1px solid transparent; background: transparent; padding: 6px 5px; border-radius: 3px; font-size: 12.5px; }
+    td input:focus { border-color: #c9a600; box-shadow: none; background: #fff; }
+    .group-row td { background: #15171a; color: #fff; font-weight: 900; padding: 8px 10px; border-bottom: 0; border-right: 0; border-left: 5px solid var(--red); }
+    .group-row .group-count { color: var(--yellow); margin-left: 8px; font-family: var(--mono); }
+    .delete-btn { background: #fff; color: var(--red); border: 1px solid #efb6ba; border-radius: 4px; padding: 5px 8px; cursor: pointer; font-size: 12px; font-weight: 900; }
+    .delete-btn:hover { background: var(--red); color: #fff; }
+    .empty { display: none; padding: 44px 16px; text-align: center; color: var(--muted); background: #fff; }
+    .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; color: var(--muted); font-size: 12px; }
+    .count { font-family: var(--mono); font-weight: 900; color: var(--ink); }
+
+    @media (max-width: 900px) {
+      .topbar { min-height: 310px; }
+      .topbar::after { right: -210px; opacity: .62; }
+      .brand-row { align-items: flex-start; }
+      .status-pills { gap: 10px; justify-content: flex-start; }
+      .pill { font-size: 12px; }
+      .hero-copy { padding-top: 62px; text-align: left; }
+      .hero-copy .en { font-size: 38px; }
+      .hero-copy .ko { font-size: 27px; }
+      .section-nav { height: auto; grid-template-columns: 1fr 1fr; margin-top: 0; }
+      .nav-wing { display: none; }
+      .nav-item { min-height: 48px; font-size: 15px; border-right: 1px solid #fff; border-bottom: 1px solid #fff; }
+      .nav-item::after { display: none; }
+      .shell { padding-top: 22px; }
+      .grid { grid-template-columns: 1fr; }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .toolbar .actions { grid-column: 1 / -1; justify-content: flex-start; }
+      textarea { min-height: 220px; }
+    }
+    @media (max-width: 560px) {
+      .brand-row, .hero-copy, .shell { padding-left: 12px; padding-right: 12px; }
+      .topbar { min-height: 292px; }
+      .brand-row { min-height: 76px; }
+      .mark { width: 40px; height: 46px; }
+      h1 { font-size: 19px; }
+      .hero-copy .en { font-size: 31px; }
+      .hero-copy .ko { font-size: 22px; }
+      .form-row, .toolbar { grid-template-columns: 1fr; }
+      .section-nav { grid-template-columns: 1fr; }
+      .panel-body { padding: 12px; }
+      .summary-card { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="mark">FWD</div>
+          <div>
+            <h1>포워딩 운임 취합기</h1>
+            <div class="sub">선사/콘솔사 메일 운임을 붙여넣고, 항목별로 정리한 뒤 엑셀로 내보냅니다.</div>
+          </div>
+        </div>
+        <div class="status-pills">
+          <span class="pill">브라우저 저장</span>
+          <span class="pill">OCR 지원</span>
+          <span class="pill">수출/수입 구분</span>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <span class="en">FREIGHT</span>
+        <span class="ko">운임 취합</span>
+      </div>
+      <div id="notice" class="notice"></div>
+    </header>
+
+    <nav class="section-nav" aria-label="작업 단계">
+      <div class="nav-wing"></div>
+      <div class="nav-item"><span>메일 입력</span></div>
+      <div class="nav-item"><span>OCR / 엑셀</span></div>
+      <div class="nav-item"><span>운임 검토</span></div>
+      <div class="nav-item final"><span>엑셀 저장</span></div>
+      <div class="nav-wing right"></div>
+    </nav>
+
+    <main class="shell">
+      <div class="grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">운임 입력</h2>
+            <span class="panel-kicker">메일 본문 또는 캡처</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-row">
+              <div class="field">
+                <label for="carrier">선사/파트너명</label>
+                <input id="carrier" type="text" placeholder="예: ONE, HMM, JH LOGISTICS" />
+              </div>
+              <div class="field">
+                <label for="direction">구분</label>
+                <select id="direction">
+                  <option value="">미지정</option>
+                  <option value="수출">수출</option>
+                  <option value="수입">수입</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="bodyText">운임 메일 본문</label>
+              <textarea id="bodyText" placeholder="메일 본문 전체를 붙여넣으세요. 표 형태는 엑셀에서 복사해 붙여넣어도 됩니다."></textarea>
+            </div>
+            <div class="field">
+              <label>캡처 이미지 OCR</label>
+              <div id="dropzone" class="dropzone" tabindex="0">
+                이 박스를 클릭한 뒤 Ctrl+V로 이미지를 붙여넣거나 엑셀 파일을 <label for="fileInput" class="file-link">선택</label>
+                <input id="fileInput" type="file" accept="image/*,.xlsx,.xls" hidden />
+              </div>
+              <div id="ocrStatus" class="ocr-status"></div>
+              <img id="preview" class="preview" alt="OCR 미리보기" />
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary" id="analyzeBtn">분석해서 표에 추가</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">통합 운임표</h2>
+            <span class="panel-kicker">수정 내용은 자동 저장</span>
+          </div>
+          <div class="panel-body">
+            <div class="summary">
+              <div class="summary-card"><strong id="totalCount">0</strong><span>전체 항목</span></div>
+              <div class="summary-card"><strong id="carrierCount">0</strong><span>등록 업체</span></div>
+              <div class="summary-card"><strong id="visibleCount">0</strong><span>현재 보기</span></div>
+            </div>
+            <div class="toolbar">
+              <div class="field">
+                <label for="carrierFilter">업체별 보기</label>
+                <select id="carrierFilter"><option value="">전체 보기</option></select>
+              </div>
+              <div class="field">
+                <label for="directionFilter">구분별 보기</label>
+                <select id="directionFilter">
+                  <option value="">전체</option>
+                  <option value="수출">수출만</option>
+                  <option value="수입">수입만</option>
+                  <option value="미지정">미지정</option>
+                </select>
+              </div>
+              <div class="actions">
+                <button class="btn btn-ghost" id="clearBtn">전체 삭제</button>
+                <button class="btn btn-dark" id="exportBtn">엑셀로 내보내기</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:11%">업체</th>
+                    <th style="width:7%">구분</th>
+                    <th style="width:11%">POL</th>
+                    <th style="width:13%">POD</th>
+                    <th style="width:10%">컨테이너</th>
+                    <th style="width:14%">운임</th>
+                    <th style="width:12%">유효기간</th>
+                    <th style="width:16%">비고</th>
+                    <th style="width:6%"></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+              </table>
+              <div id="empty" class="empty">아직 추가된 운임이 없습니다. 왼쪽에 메일 본문을 붙여넣고 분석해 주세요.</div>
+            </div>
+            <div class="footer">
+              <span class="count" id="countLabel">0건</span>
+              <span>중복되거나 잘못 읽힌 값은 표에서 바로 수정할 수 있습니다.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'forwarding_rate_collector_v2';
+      const fields = ['carrier', 'direction', 'pol', 'pod', 'container', 'rate', 'valid', 'remarks'];
+      let rows = [];
+      let ocrWorker = null;
+
+      const $ = (id) => document.getElementById(id);
+      const clean = (value) => String(value || '').replace(/\r/g, '').trim();
+      const uid = () => 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+
+      function showNotice(message) {
+        const notice = $('notice');
+        notice.textContent = message;
+        notice.style.display = message ? 'block' : 'none';
+      }
+
+      function loadRows() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          rows = saved ? JSON.parse(saved) : [];
+          if (!Array.isArray(rows)) rows = [];
+        } catch (error) {
+          rows = [];
+          showNotice('저장된 데이터 일부를 읽지 못해 새 목록으로 시작합니다.');
+        }
+      }
+
+      function saveRows() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+        } catch (error) {
+          showNotice('브라우저 저장 공간이 부족해 자동 저장에 실패했습니다. 엑셀로 먼저 내보내 주세요.');
+        }
+      }
+
+      function normalizeDirection(value) {
+        return value === '수출' || value === '수입' ? value : '';
+      }
+
+      function splitFields(line) {
+        return line.split(/\t+|\s{2,}|\|/).map(clean).filter(Boolean);
+      }
+
+      function makeRow(base, extra) {
+        return Object.assign({
+          id: uid(),
+          carrier: base.carrier || '',
+          direction: base.direction || '',
+          pol: '',
+          pod: '',
+          container: '',
+          rate: '',
+          valid: base.valid || '',
+          remarks: ''
+        }, extra);
+      }
+
+      function normalizeMoney(value) {
+        return clean(value).replace(/^USD\s*/i, '').replace(/^US\$\s*/i, '').replace(/^\$\s*/, '').replace(/,/g, '');
+      }
+
+      function formatRate(a, b) {
+        const first = normalizeMoney(a);
+        const second = normalizeMoney(b);
+        if (first && second) return "20': $" + first + " / 40': $" + second;
+        if (first) return '$' + first;
+        return '';
+      }
+
+      function inferCarrier(text, selected) {
+        if (selected) return selected;
+        if (/천경해운|CK\s*LINE|오창민|조윤호/i.test(text)) return '천경해운';
+        if (/남성해운|NAMSUNG|namsung/i.test(text)) return '남성해운';
+        if (/장금상선|Sinokor|장금/i.test(text)) return '장금상선';
+        if (/흥아|HEUNG|하이퐁.*호치민.*부산\/광양발/i.test(text)) return '흥아라인';
+        if (/동영해운|DONGYOUNG|pcsline|조남원/i.test(text)) return '동영해운';
+        return selected || '';
+      }
+
+      function inferDirection(text, selected) {
+        if (selected) return selected;
+        if (/\[\s*수출\s*\]|수출\s*운임|Export\s*Sales/i.test(text)) return '수출';
+        if (/\[\s*수입\s*\]|수입\s*운임|해상\s*수입|Import\s*Sales|AS10APLIMP/i.test(text)) return '수입';
+        return '';
+      }
+
+      function currentMonthValidity() {
+        const now = new Date();
+        return now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월';
+      }
+
+      function detectValidity(text) {
+        const lines = text.split('\n').map(clean).filter(Boolean);
+        for (const line of lines) {
+          const range = line.match(/(20\d{2}[.\/-]\s*\d{1,2}(?:[.\/-]\s*\d{1,2})?)\s*(?:~|-|to|부터|에서)\s*(20\d{2}[.\/-]\s*\d{1,2}(?:[.\/-]\s*\d{1,2})?|\d{1,2}[.\/-]\s*\d{1,2})/i);
+          if (range) return range[1].trim() + ' ~ ' + range[2].trim();
+          const valid = line.match(/^\s*(?:VALIDITY|VALID|유효기간|유효|적용기간|적용일|시행일)\s*[:：-]?\s*(.{3,60})$/i);
+          if (valid) return valid[1].trim();
+        }
+        const month = text.match(/(20\d{2})\s*[년.\/-]?\s*(\d{1,2})\s*월?/);
+        if (month) return month[1] + '년 ' + Number(month[2]) + '월';
+        for (const line of lines) {
+          const monthLine = line.match(/(?:^|[^0-9])(\d{1,2})\s*월\s*(?:운임|요율|적용|부로|부터)|(?:^|[^0-9])(\d{1,2})월부로/i);
+          if (monthLine) return new Date().getFullYear() + '년 ' + Number(monthLine[1] || monthLine[2]) + '월';
+        }
+        return currentMonthValidity();
+      }
+
+      function splitTableLine(line) {
+        const raw = String(line || '').replace(/\r/g, '').trim();
+        if (!raw) return [];
+        if (raw.includes('\t')) return raw.split(/\t+/).map(clean);
+        if (raw.includes('|')) return raw.split(/\|+/).map(clean);
+        if (/\s{2,}/.test(raw)) return raw.split(/\s{2,}/).map(clean);
+        return raw.split(/\s+/).map(clean);
+      }
+
+      function extractMoneyPair(line) {
+        const s = String(line || '');
+        const patterns = [
+          /(?:USD|US\$|\$)?\s*([0-9][\d,]*(?:\.\d+)?)\s*\/\s*(?:USD|US\$|\$)?\s*([0-9][\d,]*(?:\.\d+)?)/i,
+          /20\s*(?:DC|'|FT|GP)?\s*[:：]?\s*(?:USD|US\$|\$)?\s*([0-9][\d,]*(?:\.\d+)?).*?40\s*(?:DC|'|FT|HQ|GP)?\s*[:：]?\s*(?:USD|US\$|\$)?\s*([0-9][\d,]*(?:\.\d+)?)/i
+        ];
+        for (const re of patterns) {
+          const m = s.match(re);
+          if (m) return { first: m[1], second: m[2], index: m.index, raw: m[0] };
+        }
+        return null;
+      }
+
+      function detectContainer(line, fallback) {
+        if (/REEFER|\bRF\b|냉동/i.test(line)) return 'RF';
+        if (/40\s*HQ/i.test(line)) return '40HQ';
+        if (/DRY/i.test(line)) return 'DRY';
+        return fallback || '20DC/40DC';
+      }
+
+      function parseRouteHeader(line) {
+        const s = clean(line).replace(/[()]/g, ' ').replace(/\s+/g, ' ');
+        const m = s.match(/^(.{1,50}?)\s*(?:-|–|→|~| TO )\s*(.{1,70}?)(?:\s+(?:DRY|RF|REEFER|냉동|USD|\$|20|40)|$)/i);
+        if (!m) return null;
+        const pol = clean(m[1]).replace(/^\*+/, '');
+        const pod = clean(m[2]).replace(/\b(?:DRY|RF|REEFER)\b.*$/i, '').replace(/[:：].*$/, '').trim();
+        if (!pol || !pod || /운임|문의|감사|발신|안녕/.test(pol + pod)) return null;
+        return { pol, pod };
+      }
+
+      function appendRemark(parts) {
+        return parts.map((p) => clean(p)).filter(Boolean).join(' / ');
+      }
+
+      function parseSectionPodRates(text, base) {
+        if (!/\[\s*DRY\s*\]|\[\s*REEFER\s*\]/i.test(text)) return [];
+        const out = [];
+        const lines = text.split('\n').map(clean);
+        let section = '';
+        let pendingPods = [];
+        const pol = /PUS\s*발|부산\s*발/i.test(text) ? 'PUS' : '';
+        const common = [];
+        if (/울산발은\s*\$?50\s*\/\s*100\s*UP/i.test(text)) common.push('울산발 $50/100 UP');
+        if (/REEFER\s+LSS는\s+DRY\s+대비\s+1\.5배/i.test(text)) common.push('REEFER LSS는 DRY 대비 1.5배');
+        const splitPods = (v) => clean(v).replace(/\([^)]*\)/g, '').split(/\s*,\s*|\s*\/\s*/).map(clean).filter(Boolean);
+
+        for (const line of lines) {
+          if (/^\[\s*DRY\s*\]$/i.test(line)) { section = 'DRY'; pendingPods = []; continue; }
+          if (/^\[\s*REEFER\s*\]$/i.test(line)) { section = 'RF'; pendingPods = []; continue; }
+          if (!section || /^-?\s*quote\s*-?$/i.test(line)) continue;
+          if (/감사합니다|best regards|manager|sales team|tel\s*:|mobile\s*:/i.test(line)) break;
+          if (/PUS\s*발\s*기준|REEFER\s+LSS/i.test(line)) continue;
+          const noSvc = line.match(/^(.+?)\s*(?:X|서비스\s*불가)$/i);
+          if (noSvc) {
+            splitPods(noSvc[1]).forEach((pod) => out.push(makeRow(base, { pol, pod, container: section, rate: '', remarks: '서비스 불가' })));
+            pendingPods = [];
+            continue;
+          }
+          const money = extractMoneyPair(line);
+          if (money && pendingPods.length) {
+            const note = clean(line.slice((money.index || 0) + money.raw.length));
+            pendingPods.forEach((pod) => out.push(makeRow(base, { pol, pod, container: section, rate: formatRate(money.first, money.second), remarks: appendRemark([note].concat(common)) })));
+            pendingPods = [];
+          } else if (!money && !/[\$\d]/.test(line) && line.length <= 90) {
+            pendingPods = splitPods(line);
+          }
+        }
+        return out;
+      }
+
+      function parseTotalColumnTable(text, base) {
+        if (!/TOTAL/i.test(text) || !/POL/i.test(text) || !/POD/i.test(text)) return [];
+        const lines = text.split('\n').map((line) => line.replace(/\r/g, ''));
+        let catIdx = -1;
+        for (let i = 0; i < lines.length - 1; i++) {
+          if (/TOTAL/i.test(lines[i]) && /POL/i.test(lines[i + 1]) && /POD/i.test(lines[i + 1])) { catIdx = i; break; }
+        }
+        if (catIdx < 0) return [];
+        const cat = lines[catIdx].split('\t');
+        let ptr = 2, total = null, lss = null, pss = null;
+        for (let i = 2; i < cat.length; i++) {
+          const label = clean(cat[i]);
+          const span = label ? 2 : 1;
+          if (/^TOTAL$/i.test(label)) total = [ptr, ptr + 1];
+          if (/LSS/i.test(label)) lss = [ptr, ptr + 1];
+          if (/PSS/i.test(label)) pss = [ptr, ptr + 1];
+          ptr += span;
+        }
+        if (!total) return [];
+        const out = [];
+        let currentPol = '';
+        for (let i = catIdx + 2; i < lines.length; i++) {
+          const cells = lines[i].split('\t').map((v) => clean(v).replace(/^　$/, ''));
+          if (cells.length <= total[1]) continue;
+          if (cells[0]) currentPol = cells[0];
+          const pod = cells[1];
+          const t20 = cells[total[0]], t40 = cells[total[1]];
+          if (!pod || (!t20 && !t40)) continue;
+          const remarks = [];
+          if (lss && (cells[lss[0]] || cells[lss[1]])) remarks.push('선적지 LSS ' + (cells[lss[0]] || '-') + '/' + (cells[lss[1]] || '-') + ' 별도');
+          if (pss && (cells[pss[0]] || cells[pss[1]])) remarks.push('선적지 PSS ' + (cells[pss[0]] || '-') + '/' + (cells[pss[1]] || '-') + ' 별도');
+          out.push(makeRow(base, { pol: currentPol, pod, container: '20DC/40DC', rate: formatRate(t20, t40), remarks: remarks.join(', ') }));
+        }
+        return out;
+      }
+
+      function parseTypedRouteBlocks(text, base) {
+        if (/동영해운|DONGYOUNG|조남원/i.test(text)) base = Object.assign({}, base, { carrier: base.carrier || '동영해운', direction: base.direction || '수출' });
+        const out = [];
+        const lines = text.split('\n').map(clean).filter(Boolean);
+        let route = null;
+        let subArea = '';
+        for (const line of lines) {
+          if (/^(NORTH|SOUTH)$/i.test(line)) { subArea = line.toUpperCase(); continue; }
+          const h = parseRouteHeader(line);
+          if (h && !extractMoneyPair(line)) { route = h; subArea = ''; continue; }
+          const m = line.match(/^(DRY|RF|REEFER)\s*[:：]\s*(?:USD|US\$|\$)?\s*([\d,]+)\s*\/\s*(?:USD|US\$|\$)?\s*([\d,]+)\s*(.*)$/i);
+          if (m && route) {
+            out.push(makeRow(base, { pol: route.pol, pod: route.pod + (subArea ? ' (' + subArea + ')' : ''), container: m[1].toUpperCase().replace('REEFER', 'RF'), rate: formatRate(m[2], m[3]), remarks: clean(m[4]).replace(/^\+/, '') }));
+            continue;
+          }
+          const money = extractMoneyPair(line);
+          if (money && route) {
+            out.push(makeRow(base, { pol: route.pol, pod: route.pod, container: detectContainer(line, 'DRY'), rate: formatRate(money.first, money.second), remarks: clean(line.slice((money.index || 0) + money.raw.length)).replace(/^\+/, '') }));
+          }
+        }
+        return out;
+      }
+
+      function parseInlineRouteRates(text, base) {
+        if (/동영해운|DONGYOUNG|조남원/i.test(text)) base = Object.assign({}, base, { carrier: base.carrier || '동영해운', direction: base.direction || '수출' });
+        const out = [];
+        const lines = text.split('\n').map(clean).filter(Boolean);
+        for (const line of lines) {
+          const money = extractMoneyPair(line);
+          if (!money) continue;
+          const before = clean(line.slice(0, money.index)).replace(/[:：]\s*$/, '');
+          const route = parseRouteHeader(before) || parseRouteHeader(line);
+          if (!route) continue;
+          out.push(makeRow(base, { pol: route.pol, pod: route.pod, container: detectContainer(before + ' ' + line, 'DRY'), rate: formatRate(money.first, money.second), remarks: clean(line.slice((money.index || 0) + money.raw.length)).replace(/^\+/, '') }));
+        }
+        return out;
+      }
+
+      function parseSinokorExport(text, base) {
+        if (!/장금상선|Sinokor|SURCHARGE/i.test(text) || !/POL\s*\t?\s*POD/i.test(text)) return [];
+        base = Object.assign({}, base, { carrier: base.carrier || '장금상선', direction: base.direction || '수출' });
+        const out = [];
+        const lines = text.split('\n').map((l) => l.replace(/\r/g, ''));
+        let currentPol = '';
+        let pending = null;
+        const pushPending = () => { if (pending) { out.push(makeRow(base, pending)); pending = null; } };
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line || /^POL\s+/i.test(line)) continue;
+          if (/^감사합니다|^https?:|TEAM MAIL|장금상선 부산사무소/i.test(line)) { pushPending(); break; }
+          const cells = raw.includes('\t') ? raw.split('\t').map(clean) : splitTableLine(raw);
+          const nums = cells.map((c, idx) => ({ c, idx })).filter((x) => /^[\d,]+$/.test(x.c));
+          if (nums.length >= 2) {
+            pushPending();
+            const idx = nums[0].idx;
+            const before = cells.slice(0, idx).filter(Boolean);
+            let pol = currentPol;
+            let pod = '';
+            if (before.length >= 2 && /^[A-Z/ ]+$/.test(before[0])) { pol = before[0]; pod = before.slice(1).join(' '); }
+            else { pod = before.join(' '); }
+            if (pol) currentPol = pol;
+            pending = { pol: currentPol, pod, container: '20DC/40DC', rate: formatRate(nums[0].c, nums[1].c), remarks: cells.slice(nums[1].idx + 1).join(' ') };
+          } else if (pending && line) {
+            pending.remarks = appendRemark([pending.remarks, line]);
+          }
+        }
+        pushPending();
+        const rfRe = /^(.+?)\s*냉동\s*[:：]\s*\$?([\d,]+)\s*\/\s*\$?([\d,]+)\s*(.*)$/gim;
+        let m;
+        while ((m = rfRe.exec(text)) !== null) {
+          out.push(makeRow(base, { pol: 'BUSAN', pod: clean(m[1]), container: 'RF', rate: formatRate(m[2], m[3]), remarks: clean(m[4]) }));
+        }
+        return out;
+      }
+
+      function parseGenericHeaderTable(text, base) {
+        const out = [];
+        const lines = text.split('\n').map((l) => l.replace(/\r/g, '')).filter((l) => l.trim());
+        let header = null, currentPol = '';
+        for (const line of lines) {
+          const cells = splitTableLine(line);
+          const joined = cells.join(' ').toUpperCase();
+          if (/\bPOL\b/.test(joined) && /\bPOD\b/.test(joined) && (/20/.test(joined) || /40/.test(joined))) { header = cells.map((h) => h.toUpperCase()); continue; }
+          if (!header || cells.length < 3) continue;
+          const polIdx = header.findIndex((h) => h.includes('POL'));
+          const podIdx = header.findIndex((h) => h.includes('POD'));
+          const c20Idx = header.findIndex((h) => h.includes('20'));
+          const c40Idx = header.findIndex((h) => h.includes('40'));
+          const remIdx = header.findIndex((h) => /REMARK|SURCHARGE|비고/i.test(h));
+          if (c20Idx < 0 || c40Idx < 0) continue;
+          const c20 = cells[c20Idx], c40 = cells[c40Idx];
+          if (!/^[\$\d,.]+$/.test(c20 || '') || !/^[\$\d,.]+$/.test(c40 || '')) continue;
+          let pol = polIdx >= 0 ? cells[polIdx] : '';
+          if (pol) currentPol = pol;
+          pol = pol || currentPol;
+          const pod = podIdx >= 0 ? cells[podIdx] : '';
+          if (!pod) continue;
+          out.push(makeRow(base, { pol, pod, container: '20DC/40DC', rate: formatRate(c20, c40), remarks: remIdx >= 0 ? cells.slice(remIdx).join(' ') : '' }));
+        }
+        return out;
+      }
+
+      function parseDongyoungExcelLike(text, base) {
+        if (!/COUNTRY\s+POL\s+POD|AS10APLIMP|Exclusive\s+Inclusive/i.test(text)) return [];
+        base = Object.assign({}, base, { carrier: base.carrier || '동영해운', direction: base.direction || '수입' });
+        return parseGenericHeaderTable(text, base).map((row) => {
+          row.remarks = row.remarks || 'Exclusive/Inclusive 조건은 원문 확인';
+          return row;
+        });
+      }
+
+      function parseHeungAExport(text, base) {
+        if (!/부산\/광양발|인천발|평택발|DG SURCHARGE|흥아/i.test(text)) return [];
+        base = Object.assign({}, base, { carrier: base.carrier || '흥아라인', direction: base.direction || '수출' });
+        const out = [];
+        const lines = text.split('\n').map(clean).filter(Boolean);
+        let pol = '';
+        for (const line of lines) {
+          if (/부산\/광양발/.test(line)) { pol = '부산/광양'; continue; }
+          if (/인천발/.test(line)) { pol = '인천'; continue; }
+          if (/평택발/.test(line)) { pol = '평택'; continue; }
+          if (!pol || /^\*?DG|07월|20'|40'|부대비용|REMARK/i.test(line)) continue;
+          const money = extractMoneyPair(line);
+          if (money) {
+            const pod = clean(line.slice(0, money.index));
+            const note = clean(line.slice((money.index || 0) + money.raw.length));
+            if (pod) out.push(makeRow(base, { pol, pod, container: '20DC/40DC', rate: formatRate(money.first, money.second), remarks: note }));
+          } else if (/선적\s*중단|서비스\s*중단|공란/.test(line)) {
+            out.push(makeRow(base, { pol, pod: line.replace(/공란 문제로 인해|서비스 중단/g, '').trim(), container: '20DC/40DC', rate: '', remarks: line }));
+          }
+        }
+        return out;
+      }
+
+      function parseFallback(text, base) {
+        const out = [];
+        const pol = (text.match(/(?:^|\n)\s*(?:POL|ORIGIN|출발지?|선적지?)\s*[:：-]\s*([^\n]+)/i) || [])[1] || '';
+        const pod = (text.match(/(?:^|\n)\s*(?:POD|DEST(?:INATION)?|도착지?|양하지?)\s*[:：-]\s*([^\n]+)/i) || [])[1] || '';
+        const money = extractMoneyPair(text);
+        if (pol || pod || money) out.push(makeRow(base, { pol: clean(pol), pod: clean(pod), container: detectContainer(text), rate: money ? formatRate(money.first, money.second) : '', remarks: '원문 확인 필요' }));
+        return out;
+      }
+
+      function parseText(text, carrier, direction) {
+        const inferredCarrier = inferCarrier(text, carrier);
+        const inferredDirection = inferDirection(text, direction);
+        const valid = detectValidity(text);
+        const base = { carrier: inferredCarrier, direction: inferredDirection, valid };
+        const dedupe = (list) => {
+          const seen = new Set();
+          return list.filter((row) => {
+            if (!row.carrier) row.carrier = inferredCarrier;
+            if (!row.direction) row.direction = inferredDirection;
+            if (!row.valid) row.valid = valid;
+            if (!row.pol && !row.pod && !row.rate && !row.remarks) return false;
+            const key = [row.carrier, row.direction, row.pol, row.pod, row.container, row.rate, row.remarks].map((v) => clean(v).toUpperCase()).join('|');
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        };
+        const parsers = [
+          parseTotalColumnTable,
+          parseSectionPodRates,
+          parseSinokorExport,
+          parseDongyoungExcelLike,
+          parseHeungAExport,
+          parseTypedRouteBlocks,
+          parseInlineRouteRates,
+          parseGenericHeaderTable,
+          parseFallback
+        ];
+        for (const parser of parsers) {
+          const parsed = dedupe(parser(text, base));
+          if (parsed.length) return parsed;
+        }
+        return [];
+      }
+      function analyzeWithDirectionMarkers(text, carrier, manualDirection) {
+        const markerRe = /\[\s*(수출|수입)\s*\]/g;
+        const markers = [...text.matchAll(markerRe)];
+        if (!markers.length) return parseText(text, carrier, manualDirection);
+
+        const result = [];
+        markers.forEach((marker, index) => {
+          const start = marker.index + marker[0].length;
+          const end = markers[index + 1] ? markers[index + 1].index : text.length;
+          result.push(...parseText(text.slice(start, end), carrier, marker[1]));
+        });
+        return result;
+      }
+
+      function updateFilters() {
+        const filter = $('carrierFilter');
+        const current = filter.value;
+        const carriers = [...new Set(rows.map((row) => clean(row.carrier)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+        filter.innerHTML = '<option value="">전체 보기</option>';
+        carriers.forEach((carrier) => {
+          const option = document.createElement('option');
+          option.value = carrier;
+          option.textContent = carrier + ' (' + rows.filter((row) => clean(row.carrier) === carrier).length + '건)';
+          filter.appendChild(option);
+        });
+        if (carriers.includes(current)) filter.value = current;
+      }
+
+      function getVisibleRows() {
+        const carrier = $('carrierFilter').value;
+        const direction = $('directionFilter').value;
+        return rows.filter((row) => {
+          const rowDirection = row.direction || '미지정';
+          return (!carrier || clean(row.carrier) === carrier) && (!direction || rowDirection === direction);
+        });
+      }
+
+      function render() {
+        updateFilters();
+        const tbody = $('tbody');
+        const visible = getVisibleRows();
+        const carriers = new Set(rows.map((row) => clean(row.carrier)).filter(Boolean));
+        tbody.innerHTML = '';
+        $('empty').style.display = rows.length ? 'none' : 'block';
+        $('totalCount').textContent = rows.length;
+        $('carrierCount').textContent = carriers.size;
+        $('visibleCount').textContent = visible.length;
+        $('countLabel').textContent = visible.length + '건' + (visible.length !== rows.length ? ' / 전체 ' + rows.length + '건' : '');
+
+        const grouped = new Map();
+        visible.forEach((row) => {
+          const key = clean(row.carrier) || '업체 미지정';
+          if (!grouped.has(key)) grouped.set(key, []);
+          grouped.get(key).push(row);
+        });
+
+        grouped.forEach((groupRows, carrier) => {
+          const groupTr = document.createElement('tr');
+          groupTr.className = 'group-row';
+          const groupTd = document.createElement('td');
+          groupTd.colSpan = 9;
+          groupTd.innerHTML = '<span></span><span class="group-count"></span>';
+          groupTd.querySelector('span').textContent = carrier;
+          groupTd.querySelector('.group-count').textContent = groupRows.length + '건';
+          groupTr.appendChild(groupTd);
+          tbody.appendChild(groupTr);
+
+          groupRows.forEach((row) => {
+            const tr = document.createElement('tr');
+            fields.forEach((field) => {
+              const td = document.createElement('td');
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.value = row[field] || '';
+              input.addEventListener('input', () => {
+                row[field] = input.value;
+                saveRows();
+                if (field === 'carrier') render();
+              });
+              td.appendChild(input);
+              tr.appendChild(td);
+            });
+
+            const delTd = document.createElement('td');
+            const del = document.createElement('button');
+            del.className = 'delete-btn';
+            del.type = 'button';
+            del.textContent = '삭제';
+            del.addEventListener('click', () => {
+              rows = rows.filter((item) => item.id !== row.id);
+              saveRows();
+              render();
+            });
+            delTd.appendChild(del);
+            tr.appendChild(delTd);
+            tbody.appendChild(tr);
+          });
+        });
+      }
+
+      function analyze() {
+        showNotice('');
+        const text = $('bodyText').value;
+        if (!text.trim()) {
+          showNotice('분석할 메일 본문을 먼저 붙여넣어 주세요.');
+          return;
+        }
+        const carrier = clean($('carrier').value);
+        const direction = normalizeDirection($('direction').value);
+        const parsed = analyzeWithDirectionMarkers(text, carrier, direction);
+        const fallbackCarrier = inferCarrier(text, carrier);
+        const fallbackDirection = inferDirection(text, direction);
+        parsed.forEach((row) => {
+          if (!row.carrier) row.carrier = fallbackCarrier;
+          if (!row.direction) row.direction = fallbackDirection;
+        });
+        if (!parsed.length) {
+          showNotice('자동으로 읽을 수 있는 운임 패턴을 찾지 못했습니다. 표에 직접 입력하거나 원문 형식을 조금 정리해 다시 시도해 주세요.');
+          return;
+        }
+        rows = rows.concat(parsed);
+        saveRows();
+        render();
+        $('bodyText').value = '';
+        showNotice(parsed.length + '건을 표에 추가했습니다.');
+        setTimeout(() => showNotice(''), 3500);
+      }
+
+      function clearAll() {
+        if (!rows.length) return;
+        if (!confirm('전체 운임 목록을 삭제할까요? 이 작업은 되돌릴 수 없습니다.')) return;
+        rows = [];
+        saveRows();
+        render();
+      }
+
+      function exportExcel() {
+        if (!window.XLSX) {
+          showNotice('엑셀 내보내기 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+          return;
+        }
+        const visible = getVisibleRows();
+        if (!visible.length) {
+          showNotice('내보낼 항목이 없습니다.');
+          return;
+        }
+        const data = visible.map((row) => ({
+          '업체': row.carrier || '',
+          '구분': row.direction || '',
+          'POL': row.pol || '',
+          'POD': row.pod || '',
+          '컨테이너': row.container || '',
+          '운임': row.rate || '',
+          '유효기간': row.valid || '',
+          '비고': row.remarks || ''
+        }));
+        const ws = XLSX.utils.json_to_sheet(data);
+        ws['!cols'] = [{wch:16}, {wch:8}, {wch:16}, {wch:18}, {wch:14}, {wch:22}, {wch:18}, {wch:34}];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '통합운임표');
+        const suffix = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, '통합_운임표_' + suffix + '.xlsx');
+      }
+
+      async function getOcrWorker() {
+        if (ocrWorker) return ocrWorker;
+        if (!window.Tesseract) throw new Error('OCR 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+        $('ocrStatus').style.display = 'block';
+        $('ocrStatus').textContent = 'OCR 모델을 불러오는 중입니다. 처음 실행할 때 시간이 조금 걸릴 수 있습니다.';
+        ocrWorker = await Tesseract.createWorker('kor+eng');
+        return ocrWorker;
+      }
+
+      async function readExcelFile(file) {
+        const status = $('ocrStatus');
+        status.style.display = 'block';
+        if (!window.XLSX) throw new Error('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+        status.textContent = '엑셀 파일을 읽는 중입니다.';
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array' });
+        const chunks = [];
+        workbook.SheetNames.forEach((sheetName) => {
+          const sheet = workbook.Sheets[sheetName];
+          const tsv = XLSX.utils.sheet_to_csv(sheet, { FS: '\t', RS: '\n', blankrows: false });
+          if (tsv.trim()) chunks.push('[시트: ' + sheetName + ']\n' + tsv.trim());
+        });
+        if (!chunks.length) throw new Error('읽을 수 있는 시트가 없습니다.');
+        $('bodyText').value = ($('bodyText').value ? $('bodyText').value + '\n' : '') + chunks.join('\n\n');
+        status.textContent = '엑셀 읽기 완료. 분석해서 표에 추가를 눌러 주세요.';
+      }
+
+      async function runOcr(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const status = $('ocrStatus');
+        const preview = $('preview');
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+        status.style.display = 'block';
+        status.textContent = '이미지에서 글자를 읽는 중입니다.';
+        try {
+          const worker = await getOcrWorker();
+          const result = await worker.recognize(file);
+          const text = clean(result.data && result.data.text);
+          $('bodyText').value = ($('bodyText').value ? $('bodyText').value + '\n' : '') + text;
+          status.textContent = 'OCR 완료. 인식된 내용을 확인한 뒤 분석해 주세요.';
+        } catch (error) {
+          status.textContent = 'OCR 처리에 실패했습니다: ' + (error.message || error);
+        }
+      }
+
+      async function handleSelectedFile(file) {
+        if (!file) return;
+        const name = file.name || '';
+        const status = $('ocrStatus');
+        try {
+          if (file.type.startsWith('image/')) {
+            await runOcr(file);
+          } else if (/\.xlsx?$/i.test(name)) {
+            $('preview').style.display = 'none';
+            await readExcelFile(file);
+          } else {
+            status.style.display = 'block';
+            status.textContent = '이미지 또는 엑셀 파일만 선택할 수 있습니다.';
+          }
+        } catch (error) {
+          status.style.display = 'block';
+          status.textContent = '파일 처리에 실패했습니다: ' + (error.message || error);
+        }
+      }
+
+      function initDropzone() {
+        const zone = $('dropzone');
+        const fileInput = $('fileInput');
+        zone.addEventListener('click', () => fileInput.click());
+        zone.addEventListener('paste', (event) => {
+          const items = event.clipboardData && event.clipboardData.items;
+          if (!items) return;
+          for (const item of items) {
+            if (item.type && item.type.startsWith('image/')) {
+              event.preventDefault();
+              handleSelectedFile(item.getAsFile());
+              break;
+            }
+          }
+        });
+        zone.addEventListener('dragover', (event) => { event.preventDefault(); zone.classList.add('dragging'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));
+        zone.addEventListener('drop', (event) => {
+          event.preventDefault();
+          zone.classList.remove('dragging');
+          handleSelectedFile(event.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', () => handleSelectedFile(fileInput.files[0]));
+      }
+
+      $('analyzeBtn').addEventListener('click', analyze);
+      $('clearBtn').addEventListener('click', clearAll);
+      $('exportBtn').addEventListener('click', exportExcel);
+      $('carrierFilter').addEventListener('change', render);
+      $('directionFilter').addEventListener('change', render);
+      initDropzone();
+      loadRows();
+      render();
+    })();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+

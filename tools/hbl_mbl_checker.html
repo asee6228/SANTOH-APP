@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HBL · MBL 비교 검사기</title>
+<style>
+  :root{
+    --navy:#111827;
+    --deep:#05070d;
+    --blue:#1b3764;
+    --red:#e31520;
+    --yellow:#f7b718;
+    --gold:#f4a300;
+    --bg:#f3f5f8;
+    --panel:#ffffff;
+    --line:#d9dee8;
+    --text:#141922;
+    --muted:#6c7482;
+    --ok:#12824a;
+    --warn:#a56500;
+    --bad:#c8202f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:
+      linear-gradient(135deg, rgba(227,21,32,.08) 0 12%, transparent 12% 100%),
+      linear-gradient(180deg,#f9fafc 0,#eef2f6 100%);
+    color:var(--text);
+    font-family:"Noto Sans KR","Apple SD Gothic Neo",Arial,sans-serif;
+  }
+  header{
+    position:relative;
+    overflow:hidden;
+    color:#fff;
+    min-height:292px;
+    padding:0;
+    background:
+      linear-gradient(90deg,rgba(10,16,30,.88),rgba(27,55,100,.70) 48%,rgba(5,7,13,.95)),
+      radial-gradient(circle at 38% 48%,rgba(247,183,24,.28),transparent 28%),
+      linear-gradient(135deg,#17213c,#463f7b 42%,#111827 100%);
+  }
+  header::before{
+    content:none;
+  }
+  header::after{
+    content:"";
+    position:absolute;
+    left:-74px;
+    bottom:-98px;
+    width:280px;
+    height:210px;
+    background:var(--red);
+    transform:skewX(-18deg);
+  }
+  .topbar{
+    position:relative;
+    z-index:1;
+    height:76px;
+    padding:0 28px;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    border-bottom:1px solid rgba(255,255,255,.28);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:-.4px;
+    white-space:nowrap;
+  }
+  .brand-mark{
+    position:relative;
+    width:48px;
+    height:54px;
+    border-radius:58% 58% 48% 48%;
+    background:conic-gradient(from 210deg,var(--deep) 0 36%,#39405b 36% 68%,var(--yellow) 68% 83%,var(--red) 83% 100%);
+    clip-path:polygon(50% 0,92% 16%,82% 72%,50% 100%,18% 72%,8% 16%);
+    box-shadow:0 10px 22px rgba(0,0,0,.22);
+  }
+  .brand-mark::after{
+    content:"";
+    position:absolute;
+    inset:14px 12px 16px;
+    border-radius:50%;
+    background:rgba(255,255,255,.16);
+  }
+  .hero-copy{
+    position:relative;
+    z-index:1;
+    max-width:1240px;
+    margin:0 auto;
+    padding:72px 26px 54px;
+  }
+  header h1{
+    margin:0;
+    font-size:44px;
+    line-height:1.05;
+    font-weight:900;
+    letter-spacing:0;
+    text-shadow:0 3px 16px rgba(0,0,0,.28);
+  }
+  header h1 small{
+    display:block;
+    margin-top:9px;
+    font-size:28px;
+    font-weight:900;
+  }
+  header p{
+    max-width:660px;
+    margin:18px 0 0;
+    color:#eef3ff;
+    font-size:15px;
+    line-height:1.7;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    margin-top:22px;
+    background:#05070d;
+    color:#fff;
+    border-left:8px solid var(--red);
+    border-right:8px solid var(--yellow);
+    padding:10px 18px;
+    font-size:12px;
+    font-weight:900;
+    letter-spacing:.8px;
+    transform:skewX(-18deg);
+  }
+  .badge span{display:inline-block;transform:skewX(18deg)}
+  .santoh-tabs{
+    position:relative;
+    z-index:2;
+    margin-top:-34px;
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    max-width:1120px;
+    margin-left:auto;
+    margin-right:auto;
+    padding:0 18px;
+  }
+  .santoh-tabs span{
+    height:68px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#05070d;
+    color:#fff;
+    font-size:18px;
+    font-weight:900;
+    clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);
+    border-right:5px solid #fff;
+  }
+  .santoh-tabs span:first-child{background:var(--red)}
+  .santoh-tabs span:last-child{background:var(--yellow);color:#111827;border-right:0}
+  main{max-width:1240px;margin:30px auto 0;padding:0 18px 44px}
+  .notice{
+    position:relative;
+    overflow:hidden;
+    background:#fff;
+    border:1px solid #e0e5ee;
+    border-left:8px solid var(--yellow);
+    color:#263244;
+    padding:16px 18px 16px 52px;
+    border-radius:8px;
+    font-size:13px;
+    line-height:1.6;
+    margin-bottom:20px;
+    box-shadow:0 10px 30px rgba(13,24,44,.07);
+  }
+  .notice::before{
+    content:"!";
+    position:absolute;
+    left:18px;
+    top:15px;
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    background:var(--red);
+    color:#fff;
+    display:grid;
+    place-items:center;
+    font-weight:900;
+  }
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:20px;
+    box-shadow:0 12px 30px rgba(13,24,44,.08);
+  }
+  .card h2{
+    position:relative;
+    margin:0 0 7px;
+    padding-left:16px;
+    font-size:18px;
+    font-weight:900;
+  }
+  .card h2::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:3px;
+    width:5px;
+    height:20px;
+    background:linear-gradient(180deg,var(--red) 0 52%,var(--yellow) 52% 100%);
+  }
+  .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .drop{
+    display:block;
+    border:2px dashed #aeb6c4;
+    border-radius:8px;
+    padding:30px 16px;
+    text-align:center;
+    background:
+      linear-gradient(135deg,rgba(227,21,32,.05) 0 18%,transparent 18% 100%),
+      #fafbfd;
+    transition:.2s;
+    cursor:pointer;
+  }
+  .drop.drag{border-color:var(--red);background:#fff7e3}
+  .drop strong{display:block;margin-bottom:6px;font-size:15px}
+  .drop span{color:#6c7482;font-size:12px}
+  input[type=file]{display:none}
+  button{
+    border:0;
+    border-radius:6px;
+    padding:11px 15px;
+    font-weight:900;
+    cursor:pointer;
+    transition:transform .15s, box-shadow .15s, opacity .15s;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(17,24,39,.14)}
+  .btn-primary{background:var(--red);color:#fff}
+  .btn-dark{background:#05070d;color:#fff}
+  .btn-light{background:#eef2f7;color:#263244}
+  .btn-danger{background:#fff0f0;color:#b31320;border:1px solid #ffd0d4}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .files{margin-top:14px;display:grid;gap:8px}
+  .file-item{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    align-items:center;
+    font-size:13px;
+    background:#fff;
+  }
+  .file-item small{color:var(--muted)}
+  .full{grid-column:1/-1}
+  .status{
+    margin-top:18px;
+    display:none;
+    padding:13px 15px;
+    border-radius:8px;
+    font-weight:800;
+  }
+  .status.show{display:block}
+  .status.info{background:#e8f1ff;color:#174ea6}
+  .status.ok{background:#e8f7ef;color:#0e6f3b}
+  .status.bad{background:#fdeaea;color:#a61b1b}
+  .table-wrap{overflow:auto;margin-top:14px;border:1px solid var(--line);border-radius:8px}
+  table{width:100%;border-collapse:collapse;min-width:880px;background:#fff}
+  th,td{border-bottom:1px solid var(--line);padding:11px 10px;text-align:left;font-size:13px;vertical-align:top}
+  th{background:#0b0f19;color:#fff;position:sticky;top:0;font-weight:900}
+  tr:last-child td{border-bottom:0}
+  td input,td textarea{
+    width:100%;
+    border:1px solid #cbd3df;
+    border-radius:6px;
+    padding:8px;
+    font:inherit;
+    background:#fff;
+  }
+  td input:focus,td textarea:focus{
+    outline:2px solid rgba(247,183,24,.35);
+    border-color:var(--gold);
+  }
+  td textarea{min-height:72px;resize:vertical}
+  .result-pill{
+    display:inline-block;
+    border-radius:999px;
+    padding:5px 10px;
+    font-size:12px;
+    font-weight:900;
+  }
+  .ok-pill{background:#dcfce7;color:#166534}
+  .warn-pill{background:#fef3c7;color:#92400e}
+  .bad-pill{background:#fee2e2;color:#991b1b}
+  .summary{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px;
+    margin-top:12px;
+  }
+  .metric{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:13px;
+    background:linear-gradient(180deg,#fff,#f8fafc);
+  }
+  .metric b{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .metric span{font-size:18px;font-weight:900}
+  details{margin-top:12px}
+  details pre{
+    white-space:pre-wrap;
+    word-break:break-word;
+    background:#0b0f19;
+    color:#e2e8f0;
+    padding:12px;
+    border-radius:8px;
+    max-height:260px;
+    overflow:auto;
+    font-size:11px;
+  }
+  @media(max-width:900px){
+    header{min-height:310px}
+    .topbar{height:auto;min-height:72px;align-items:flex-start;gap:14px;flex-direction:column;padding:16px 20px}
+    .hero-copy{padding:42px 20px 50px}
+    header h1{font-size:34px}
+    header h1 small{font-size:22px}
+    .santoh-tabs{grid-template-columns:1fr 1fr;margin-top:-18px}
+    .santoh-tabs span{height:46px;font-size:14px}
+    .grid{grid-template-columns:1fr}
+    .summary{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:560px){
+    .brand{font-size:22px}
+    .brand-mark{width:38px;height:44px}
+    header h1{font-size:28px}
+    header h1 small{font-size:18px}
+    .summary{grid-template-columns:1fr}
+    .actions button{width:100%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>SANTOH inc.</span>
+    </div>
+  </div>
+  <div class="hero-copy">
+    <h1>HBL · MBL<small>비교 검사기</small></h1>
+    <p>여러 HBL의 Shipping Mark, Description, QTY, 중량, CBM을 합산하여 MBL과 비교합니다.</p>
+    <div class="badge"><span>PDF TEXT CHECK</span></div>
+  </div>
+</header>
+<div class="santoh-tabs" aria-hidden="true">
+  <span>HBL 업로드</span>
+  <span>MBL 업로드</span>
+  <span>검사 설정</span>
+  <span>비교 결과</span>
+</div>
+
+<main>
+  <div class="notice">
+    텍스트 선택이 가능한 PDF 전용입니다. 자동 추출값은 반드시 화면에서 확인해 주세요.
+    PDF 분석을 위해 최초 실행 시 인터넷 연결이 필요합니다.
+  </div>
+
+  <section class="grid">
+    <div class="card">
+      <h2>HBL 업로드</h2>
+      <div class="sub">여러 개 선택 가능</div>
+      <label class="drop" id="hblDrop" for="hblInput">
+        <strong>HBL PDF를 드래그하거나 클릭하세요</strong>
+        <span>복수 파일 업로드 가능</span>
+      </label>
+      <input id="hblInput" type="file" accept="application/pdf" multiple />
+      <div class="files" id="hblFiles"></div>
+    </div>
+
+    <div class="card">
+      <h2>MBL 업로드</h2>
+      <div class="sub">1개 파일만 선택</div>
+      <label class="drop" id="mblDrop" for="mblInput">
+        <strong>MBL PDF를 드래그하거나 클릭하세요</strong>
+        <span>1개 파일 업로드</span>
+      </label>
+      <input id="mblInput" type="file" accept="application/pdf" />
+      <div class="files" id="mblFiles"></div>
+    </div>
+
+    <div class="card full">
+      <h2>검사 설정</h2>
+      <div class="summary">
+        <div class="metric">
+          <b>중량 허용 오차</b>
+          <input id="weightTolerance" type="number" value="0.01" min="0" step="0.01" />
+        </div>
+        <div class="metric">
+          <b>CBM 허용 오차</b>
+          <input id="cbmTolerance" type="number" value="0.001" min="0" step="0.001" />
+        </div>
+        <div class="metric">
+          <b>Description 유사도</b>
+          <input id="descThreshold" type="number" value="65" min="0" max="100" step="1" />
+        </div>
+        <div class="metric">
+          <b>Shipping Mark 유사도</b>
+          <input id="markThreshold" type="number" value="65" min="0" max="100" step="1" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="analyzeBtn">PDF 분석 및 비교</button>
+        <button class="btn-dark" id="recompareBtn">수정값으로 다시 비교</button>
+        <button class="btn-light" id="sampleBtn">샘플값 불러오기</button>
+        <button class="btn-danger" id="resetBtn">초기화</button>
+      </div>
+      <div id="status" class="status info"></div>
+    </div>
+
+    <div class="card full" id="detailCard" style="display:none">
+      <h2>HBL 개별 추출 결과</h2>
+      <div class="sub">자동 추출값이 잘못된 경우 직접 수정한 뒤 ‘수정값으로 다시 비교’를 눌러주세요.</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>파일명</th>
+              <th>Shipping Mark</th>
+              <th>Description</th>
+              <th>QTY</th>
+              <th>단위</th>
+              <th>Gross Weight</th>
+              <th>CBM</th>
+            </tr>
+          </thead>
+          <tbody id="hblTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card full" id="mblCard" style="display:none">
+      <h2>MBL 추출 결과</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>파일명</th>
+              <th>Shipping Mark</th>
+              <th>Description</th>
+              <th>QTY</th>
+              <th>단위</th>
+              <th>Gross Weight</th>
+              <th>CBM</th>
+            </tr>
+          </thead>
+          <tbody id="mblTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card full" id="resultCard" style="display:none">
+      <h2>최종 비교 결과</h2>
+      <div class="summary">
+        <div class="metric"><b>HBL 수량 합계</b><span id="sumQty">-</span></div>
+        <div class="metric"><b>HBL 중량 합계</b><span id="sumWeight">-</span></div>
+        <div class="metric"><b>HBL CBM 합계</b><span id="sumCbm">-</span></div>
+        <div class="metric"><b>종합 판정</b><span id="overallResult">-</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>항목</th>
+              <th>HBL 합계/취합</th>
+              <th>MBL</th>
+              <th>차이</th>
+              <th>판정</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card full" id="rawCard" style="display:none">
+      <h2>원문 추출 로그</h2>
+      <div id="rawLogs"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs" type="module"></script>
+<script type="module">
+  import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+
+  let hblFiles = [];
+  let mblFile = null;
+  let hblRows = [];
+  let mblRow = null;
+  let rawTexts = [];
+
+  const $ = id => document.getElementById(id);
+  const statusBox = $("status");
+
+  function setStatus(msg, type="info"){
+    statusBox.textContent = msg;
+    statusBox.className = "status show " + type;
+  }
+
+  function bindDrop(dropId, inputId, multi){
+    const drop = $(dropId), input = $(inputId);
+    ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev,e=>{
+      e.preventDefault(); drop.classList.add("drag");
+    }));
+    ["dragleave","drop"].forEach(ev => drop.addEventListener(ev,e=>{
+      e.preventDefault(); drop.classList.remove("drag");
+    }));
+    drop.addEventListener("drop", e=>{
+      const files = [...e.dataTransfer.files].filter(f=>f.type==="application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+      if(multi){ hblFiles = files; renderFileLists(); }
+      else { mblFile = files[0] || null; renderFileLists(); }
+    });
+    input.addEventListener("change", e=>{
+      if(multi) hblFiles = [...e.target.files];
+      else mblFile = e.target.files[0] || null;
+      renderFileLists();
+    });
+  }
+
+  bindDrop("hblDrop","hblInput",true);
+  bindDrop("mblDrop","mblInput",false);
+
+  function renderFileLists(){
+    $("hblFiles").innerHTML = hblFiles.map((f,i)=>`
+      <div class="file-item">
+        <span>${escapeHtml(f.name)}<br><small>${(f.size/1024).toFixed(1)} KB</small></span>
+        <button class="btn-light" data-remove-hbl="${i}">삭제</button>
+      </div>`).join("");
+    $("mblFiles").innerHTML = mblFile ? `
+      <div class="file-item">
+        <span>${escapeHtml(mblFile.name)}<br><small>${(mblFile.size/1024).toFixed(1)} KB</small></span>
+        <button class="btn-light" id="removeMbl">삭제</button>
+      </div>` : "";
+    document.querySelectorAll("[data-remove-hbl]").forEach(btn=>{
+      btn.onclick=()=>{hblFiles.splice(Number(btn.dataset.removeHbl),1);renderFileLists();}
+    });
+    if($("removeMbl")) $("removeMbl").onclick=()=>{mblFile=null;renderFileLists();}
+  }
+
+  async function extractPdfText(file){
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    let all = "";
+    for(let p=1;p<=pdf.numPages;p++){
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      const items = content.items.map(x=>({
+        str:x.str, x:x.transform[4], y:x.transform[5], w:x.width||0
+      }));
+      items.sort((a,b)=>{
+        if(Math.abs(a.y-b.y)>3) return b.y-a.y;
+        return a.x-b.x;
+      });
+      let lastY=null, line=[];
+      for(const it of items){
+        if(lastY===null || Math.abs(it.y-lastY)<=3){
+          line.push(it.str);
+        }else{
+          all += line.join(" ") + "\n";
+          line=[it.str];
+        }
+        lastY=it.y;
+      }
+      if(line.length) all += line.join(" ") + "\n";
+      all += "\n";
+    }
+    return all;
+  }
+
+  function cleanText(t){
+    return (t||"")
+      .replace(/\u0000/g," ")
+      .replace(/[‐‑–—]/g,"-")
+      .replace(/\s+/g," ")
+      .trim();
+  }
+
+  function parseNumber(s){
+    if(s==null) return null;
+    const n = Number(String(s).replace(/,/g,"").replace(/[^\d.\-]/g,""));
+    return Number.isFinite(n)?n:null;
+  }
+
+  function normalizeUnit(u){
+    u=(u||"").toUpperCase().replace(/[().\s]/g,"");
+    const map={
+      "BALE":"ROLLS","BALES":"ROLLS",
+      "ROLL":"ROLLS","ROLLS":"ROLLS",
+      "PKG":"PKGS","PACKAGE":"PKGS","PACKAGES":"PKGS","PKGS":"PKGS",
+      "CTN":"CTNS","CARTON":"CTNS","CARTONS":"CTNS","CTNS":"CTNS",
+      "PLT":"PLTS","PALLET":"PLTS","PALLETS":"PLTS","PLTS":"PLTS",
+      "CASE":"CASES","CASES":"CASES",
+      "PCS":"PCS","PC":"PCS","PIECES":"PCS"
+    };
+    return map[u]||u;
+  }
+
+  function findQty(text){
+    const patterns=[
+      /(?:TOTAL\s*:\s*)?(?:[A-Z -]+\()?(\d{1,6})\)?\s*(ROLLS?|BALES?|PKGS?|PACKAGES?|CTNS?|CARTONS?|PLTS?|PALLETS?|CASES?|PCS?|PIECES?)\s+ONLY/i,
+      /(\d{1,6})\s*(ROLLS?|BALES?|PKGS?|PACKAGES?|CTNS?|CARTONS?|PLTS?|PALLETS?|CASES?|PCS?|PIECES?)/i,
+      /\/\s*(\d{1,6})\s*(ROLLS?|BALES?|PKGS?|CTNS?|PLTS?)/i
+    ];
+    for(const p of patterns){
+      const m=text.match(p);
+      if(m) return {qty:parseNumber(m[1]),unit:normalizeUnit(m[2])};
+    }
+    return {qty:null,unit:""};
+  }
+
+  function findSummaryMeasure(text, index){
+    const lines=(text||"").split(/\n+/).map(x=>cleanText(x)).filter(Boolean);
+    const qtyUnit=/(?:CFS|CY|DOOR|PORT)[\s/-]*(?:CFS|CY|DOOR|PORT).{0,80}?(\d{1,6})\s*(ROLLS?|BALES?|PKGS?|PACKAGES?|CTNS?|CARTONS?|PLTS?|PALLETS?|CASES?|PCS?|PIECES?)\b/i;
+    for(const line of lines){
+      if(!qtyUnit.test(line)) continue;
+      const nums=[...line.matchAll(/\d[\d,]*\.?\d*/g)].map(m=>parseNumber(m[0])).filter(n=>n!=null);
+      if(nums.length>=3) return nums[nums.length-2+index];
+    }
+    return null;
+  }
+
+  function findWeight(text){
+    const patterns=[
+      /(\d[\d,]*\.?\d*)\s*KGS?\b/i,
+      /GROSS\s*WEIGHT[^0-9]{0,30}(\d[\d,]*\.?\d*)/i,
+      /\(\s*(\d[\d,]*\.?\d*)\s*KGS/i
+    ];
+    for(const p of patterns){
+      const m=text.match(p); if(m) return parseNumber(m[1]);
+    }
+    const summaryWeight=findSummaryMeasure(text,0);
+    if(summaryWeight!=null) return summaryWeight;
+    return null;
+  }
+
+  function findCbm(text){
+    const patterns=[
+      /(\d[\d,]*\.?\d*)\s*(?:CBM|M3|M³)\b/i,
+      /MEASUREMENT[^0-9]{0,30}(\d[\d,]*\.?\d*)/i
+    ];
+    for(const p of patterns){
+      const m=text.match(p); if(m) return parseNumber(m[1]);
+    }
+    const summaryCbm=findSummaryMeasure(text,1);
+    if(summaryCbm!=null) return summaryCbm;
+    return null;
+  }
+
+  function extractCargoBlock(text){
+    const upper=text.toUpperCase();
+    const anchors=["MARKS & NOS","MARKS & NUMBERS","DESCRIPTION OF GOODS","NO. OF PKGS"];
+    let start=-1;
+    for(const a of anchors){
+      const i=upper.indexOf(a);
+      if(i>=0 && (start<0 || i<start)) start=i;
+    }
+    if(start<0){
+      const routeSummary=upper.match(/(?:CFS|CY|DOOR|PORT)\s*[-\/]\s*(?:CFS|CY|DOOR|PORT).{0,80}?\d{1,6}\s*(?:ROLLS?|BALES?|PKGS?|PACKAGES?|CTNS?|CARTONS?|PLTS?|PALLETS?|CASES?|PCS?|PIECES?)\s+SAID TO CONTAIN[^\n]*\n/i);
+      if(routeSummary) start=routeSummary.index+routeSummary[0].length;
+    }
+    if(start<0) start=Math.max(0, upper.search(/\(\s*\d[\d,]*\.?\d*\s*KGS/)-200);
+    let end=upper.search(/FREIGHT\s+(?:COLLECT|PREPAID)|TOTAL NUMBER OF PACKAGES|REVENUE TONS|TELEX RELEASE/);
+    if(end<0 || end<start) end=Math.min(text.length,start+1800);
+    return text.slice(start,end);
+  }
+
+  function normalizeMarkLines(lines){
+    const out=[];
+    for(const raw of lines){
+      let line=cleanText(raw)
+        .replace(/^B\s+RAND\s*[：:\s]*$/i,"BRAND：")
+        .replace(/^S\s+TYLE_NO\s*[：:\s]*$/i,"STYLE_NO：")
+        .replace(/^C\s+OMPOSION\s*[：:\s]*$/i,"COMPOSION：")
+        .replace(/^C\s*\/\s*NO\s*[：:\s]*$/i,"C/NO ：")
+        .replace(/^C\s+OLOR\s*[：:\s]*$/i,"COLOR：")
+        .replace(/^STYLE_NO\s*[：:\s]*$/i,"STYLE_NO：")
+        .replace(/^COMPOSION\s*[：:\s]*$/i,"COMPOSION：")
+        .replace(/^C\/NO\s*[：:\s]*$/i,"C/NO ：")
+        .replace(/^COLOR\s*[：:\s]*$/i,"COLOR：");
+      if(!line) continue;
+      const last=out[out.length-1] || "";
+      if(last === "TW.SQ" && line === "BRAND："){
+        out[out.length-1]="TW.SQ BRAND：";
+      }else if(last && /-\s*$/.test(last) && /^[A-Z0-9]+$/i.test(line)){
+        out[out.length-1]=last.replace(/\s*$/,"") + line;
+      }else if(last && /^(STYLE\s*NO\.?:|STYLE_NO:?)$/i.test(last) && /^[A-Z0-9-]+$/i.test(line)){
+        out[out.length-1]=last + line;
+      }else{
+        out.push(line);
+      }
+    }
+    return out;
+  }
+
+  function findMarksAndDescription(text){
+    const block=extractCargoBlock(text);
+    const lines=block.split(/\n+/).map(x=>cleanText(x)).filter(Boolean);
+    const stopWords=/^(MARKS|CONTAINER|NO\.? OF|DESCRIPTION|GROSS WEIGHT|MEASUREMENT|CFS|CY|FREIGHT|TOTAL|TAX CODE|SAID TO CONTAIN|SHIPPER'S LOAD)/i;
+    const descWords=/(FABRIC|TEXTILE|CHAIR|PARTS?|GARMENT|MACHINERY|ACCESSORY|ACCESSORIES|GOODS?|PANTS|WOOL|POLYESTER|COTTON|YARN|STEEL|PLASTIC|CHEMICAL|EQUIPMENT)/i;
+    const markLabel=/(STYLE|BRAND|ORDER|ITEM|COMP|COMPOSITION|COMPOSION|C\/NO|C\/T\s*NO|COLOR|Q'?TY|MADE IN|TW\.SQ|RAIVE|SWFK)/i;
+
+    const desc=[];
+    const marks=[];
+    for(const originalLine of lines){
+      let line=originalLine
+        .replace(/\s*TAX CODE:.*$/i,"")
+        .replace(/\s*TELEX RELEASE.*$/i,"")
+        .replace(/\s*\*$/,"")
+        .trim();
+      if(!line) continue;
+      const lastMark=marks[marks.length-1] || "";
+      if(lastMark && /-\s*$/.test(lastMark) && /^[A-Z0-9]+$/i.test(line)){
+        marks[marks.length-1]=lastMark.replace(/\s*$/,"") + line;
+        continue;
+      }
+      const normalizedMarkLine=normalizeMarkLines([line])[0] || "";
+      if(/^(BRAND：|STYLE_NO：|COMPOSION：|C\/NO ：|COLOR：)$/i.test(normalizedMarkLine)){
+        marks.push(normalizedMarkLine);
+        continue;
+      }
+      const summaryDesc=line.match(/(?:CFS|CY|DOOR|PORT)\s*[\/-]\s*(?:CFS|CY|DOOR|PORT)\s+\d{1,6}\s*(?:ROLLS?|BALES?|PKGS?|PACKAGES?|CTNS?|CARTONS?|PLTS?|PALLETS?|CASES?|PCS?|PIECES?)\s+(.+?)\s+\d[\d,]*\.?\d*\s+\d[\d,]*\.?\d*$/i);
+      if(summaryDesc){
+        const value=summaryDesc[1].replace(/\bSAID TO CONTAIN\b/i,"").trim();
+        if(descWords.test(value)) desc.push(value);
+        continue;
+      }
+      const twDesc=line.match(/^(TW\.SQ)\s+(.+)$/i);
+      if(twDesc && descWords.test(twDesc[2])){
+        marks.push(twDesc[1] + " BRAND：");
+        desc.push(twDesc[2]);
+        continue;
+      }
+      const brandDesc=line.match(/^BRAND\s*:\s*(.+)$/i);
+      if(brandDesc && descWords.test(brandDesc[1])){
+        desc.push(brandDesc[1]);
+        continue;
+      }
+      if(stopWords.test(line)) continue;
+      if(/\d[\d,]*\.?\d*\s*(KGS|CBM|M3|ROLLS?|BALES?|PKGS?)/i.test(line) && !descWords.test(line)) continue;
+      if(descWords.test(line)) desc.push(line);
+      else if(markLabel.test(line)) marks.push(line);
+    }
+    return {
+      marks:[...new Set(normalizeMarkLines(marks))].join("\n").slice(0,1200),
+      description:[...new Set(desc)].join("\n").slice(0,1200)
+    };
+  }
+
+  function parseBl(text,fileName){
+    const qty=findQty(text);
+    const md=findMarksAndDescription(text);
+    return {
+      fileName,
+      marks:md.marks,
+      description:md.description,
+      qty:qty.qty,
+      unit:qty.unit,
+      weight:findWeight(text),
+      cbm:findCbm(text),
+      raw:text
+    };
+  }
+
+  function escapeHtml(s){
+    return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
+  }
+
+  function rowHtml(row,idx,isMbl=false){
+    const p=isMbl?"mbl":"hbl";
+    return `<tr data-${p}-row="${idx}">
+      <td>${escapeHtml(row.fileName)}</td>
+      <td><textarea data-field="marks">${escapeHtml(row.marks||"")}</textarea></td>
+      <td><textarea data-field="description">${escapeHtml(row.description||"")}</textarea></td>
+      <td><input data-field="qty" type="number" step="1" value="${row.qty??""}"></td>
+      <td><input data-field="unit" value="${escapeHtml(row.unit||"")}"></td>
+      <td><input data-field="weight" type="number" step="0.001" value="${row.weight??""}"></td>
+      <td><input data-field="cbm" type="number" step="0.001" value="${row.cbm??""}"></td>
+    </tr>`;
+  }
+
+  function renderParsed(){
+    $("detailCard").style.display="block";
+    $("mblCard").style.display="block";
+    $("rawCard").style.display="block";
+    $("hblTableBody").innerHTML=hblRows.map((r,i)=>rowHtml(r,i,false)).join("");
+    $("mblTableBody").innerHTML=rowHtml(mblRow,0,true);
+    $("rawLogs").innerHTML=rawTexts.map(x=>`
+      <details>
+        <summary>${escapeHtml(x.name)}</summary>
+        <pre>${escapeHtml(x.text)}</pre>
+      </details>`).join("");
+  }
+
+  function syncEditedValues(){
+    document.querySelectorAll("[data-hbl-row]").forEach(tr=>{
+      const idx=Number(tr.dataset.hblRow);
+      tr.querySelectorAll("[data-field]").forEach(el=>{
+        const f=el.dataset.field;
+        hblRows[idx][f]=["qty","weight","cbm"].includes(f)?parseNumber(el.value):el.value.trim();
+      });
+    });
+    document.querySelectorAll("[data-mbl-row]").forEach(tr=>{
+      tr.querySelectorAll("[data-field]").forEach(el=>{
+        const f=el.dataset.field;
+        mblRow[f]=["qty","weight","cbm"].includes(f)?parseNumber(el.value):el.value.trim();
+      });
+    });
+  }
+
+  function normalizeText(s){
+    return (s||"").toUpperCase()
+      .replace(/\b(?:SAID TO CONTAIN|CFS|CY|FREIGHT COLLECT|FREIGHT PREPAID|MADE IN CHINA)\b/g," ")
+      .replace(/[^A-Z0-9가-힣]+/g," ")
+      .replace(/\s+/g," ")
+      .trim();
+  }
+
+  function tokens(s){
+    return new Set(normalizeText(s).split(" ").filter(x=>x.length>=2 && !/^\d+(\.\d+)?$/.test(x)));
+  }
+
+  function containmentScore(parts,whole){
+    const w=tokens(whole);
+    const p=new Set();
+    parts.forEach(x=>tokens(x).forEach(t=>p.add(t)));
+    if(!p.size) return 0;
+    let hit=0; p.forEach(t=>{if(w.has(t)) hit++;});
+    return Math.round(hit/p.size*100);
+  }
+
+  function resultPill(type,label){
+    return `<span class="result-pill ${type}-pill">${label}</span>`;
+  }
+
+  function fmt(n,d=3){
+    return n==null||!Number.isFinite(n)?"[확인 필요]":n.toLocaleString("en-US",{maximumFractionDigits:d});
+  }
+
+  function compare(){
+    if(!hblRows.length || !mblRow){ setStatus("먼저 PDF를 분석해 주세요.","bad"); return; }
+    syncEditedValues();
+
+    const sumQty=hblRows.reduce((s,r)=>s+(r.qty||0),0);
+    const sumWeight=hblRows.reduce((s,r)=>s+(r.weight||0),0);
+    const sumCbm=hblRows.reduce((s,r)=>s+(r.cbm||0),0);
+    const units=[...new Set(hblRows.map(r=>normalizeUnit(r.unit)).filter(Boolean))];
+    const hblUnit=units.length===1?units[0]:units.join(" + ");
+    const hblUnitDetail=hblRows.map((r,i)=>`HBL ${i+1}: ${normalizeUnit(r.unit)||"[확인 필요]"}`).join("<br>");
+    const mblUnit=normalizeUnit(mblRow.unit);
+    const qtyDiff=(mblRow.qty==null)?null:sumQty-mblRow.qty;
+    const wDiff=(mblRow.weight==null)?null:sumWeight-mblRow.weight;
+    const cDiff=(mblRow.cbm==null)?null:sumCbm-mblRow.cbm;
+
+    const wTol=Number($("weightTolerance").value)||0;
+    const cTol=Number($("cbmTolerance").value)||0;
+    const descTh=Number($("descThreshold").value)||65;
+    const markTh=Number($("markThreshold").value)||65;
+
+    const unitOk = !!hblUnit && !!mblUnit && mblUnit===hblUnit;
+    const qtyOk = qtyDiff!==null && Math.abs(qtyDiff)<1e-9;
+    const wOk = wDiff!==null && Math.abs(wDiff)<=wTol;
+    const cOk = cDiff!==null && Math.abs(cDiff)<=cTol;
+
+    const markScore=containmentScore(hblRows.map(r=>r.marks),mblRow.marks);
+    const descScore=containmentScore(hblRows.map(r=>r.description),mblRow.description);
+    const markOk=markScore>=markTh;
+    const descOk=descScore>=descTh;
+
+    const rows=[
+      ["QTY",fmt(sumQty,0),fmt(mblRow.qty,0),qtyDiff==null?"-":fmt(qtyDiff,0),qtyOk],
+      ["UNIT",hblUnitDetail,escapeHtml(mblUnit||"[확인 필요]"),unitOk?"일치":"단위 확인",unitOk],
+      ["Gross Weight",`${fmt(sumWeight)} KGS`,`${fmt(mblRow.weight)} KGS`,wDiff==null?"-":`${fmt(wDiff)} KGS`,wOk],
+      ["CBM",`${fmt(sumCbm)} CBM`,`${fmt(mblRow.cbm)} CBM`,cDiff==null?"-":`${fmt(cDiff)} CBM`,cOk],
+      ["Shipping Mark",hblRows.map((r,i)=>`HBL ${i+1}: ${r.marks||"[확인 필요]"}`).join("<br>"),escapeHtml(mblRow.marks||"[확인 필요]"),`포함률 ${markScore}%`,markOk],
+      ["Description",hblRows.map((r,i)=>`HBL ${i+1}: ${r.description||"[확인 필요]"}`).join("<br>"),escapeHtml(mblRow.description||"[확인 필요]"),`포함률 ${descScore}%`,descOk]
+    ];
+
+    $("compareBody").innerHTML=rows.map(r=>`
+      <tr>
+        <td><b>${r[0]}</b></td>
+        <td>${r[1]}</td>
+        <td>${r[2]}</td>
+        <td>${r[3]}</td>
+        <td>${r[4]?resultPill("ok","일치"):resultPill("bad","불일치")}</td>
+      </tr>`).join("");
+
+    const allOk=qtyOk&&unitOk&&wOk&&cOk&&markOk&&descOk;
+    $("sumQty").textContent=`${fmt(sumQty,0)} ${hblUnit}`;
+    $("sumWeight").textContent=`${fmt(sumWeight)} KGS`;
+    $("sumCbm").textContent=`${fmt(sumCbm)} CBM`;
+    $("overallResult").innerHTML=allOk?resultPill("ok","전체 일치"):resultPill("bad","차이 있음");
+    $("resultCard").style.display="block";
+    setStatus(allOk?"검사가 완료되었습니다. 모든 비교 항목이 일치합니다.":"검사가 완료되었습니다. 불일치 또는 확인 필요 항목이 있습니다.",allOk?"ok":"bad");
+  }
+
+  $("analyzeBtn").onclick=async()=>{
+    if(!hblFiles.length || !mblFile){
+      setStatus("HBL 파일과 MBL 파일을 모두 업로드해 주세요.","bad"); return;
+    }
+    try{
+      setStatus("PDF 텍스트를 분석하고 있습니다...","info");
+      hblRows=[]; rawTexts=[];
+      for(const file of hblFiles){
+        const text=await extractPdfText(file);
+        rawTexts.push({name:file.name,text});
+        hblRows.push(parseBl(text,file.name));
+      }
+      const mt=await extractPdfText(mblFile);
+      rawTexts.push({name:mblFile.name,text:mt});
+      mblRow=parseBl(mt,mblFile.name);
+      renderParsed();
+      compare();
+    }catch(err){
+      console.error(err);
+      setStatus("PDF 분석 중 오류가 발생했습니다. 텍스트 선택이 가능한 PDF인지 확인해 주세요.","bad");
+    }
+  };
+
+  $("recompareBtn").onclick=compare;
+
+  $("sampleBtn").onclick=()=>{
+    hblRows=[
+      {fileName:"HBL 1 샘플",marks:"TW.SQ",description:"WOOLEN FABRIC",qty:43,unit:"ROLLS",weight:1412,cbm:12.040,raw:""},
+      {fileName:"HBL 2 샘플",marks:"RAIVE\nSTYLE NO.: VW6W-HA41\nCOLOR: NAVY+CHECK",description:"WOOL MIXED FABRIC",qty:20,unit:"ROLLS",weight:901,cbm:5.624,raw:""}
+    ];
+    mblRow={fileName:"MBL 샘플",marks:"TW.SQ\nRAIVE\nSTYLE NO.: VW6W-HA41\nCOLOR: NAVY+CHECK",description:"WOOLEN FABRIC\nWOOL MIXED FABRIC",qty:63,unit:"ROLLS",weight:2313,cbm:17.664,raw:""};
+    rawTexts=[];
+    renderParsed();
+    compare();
+  };
+
+  $("resetBtn").onclick=()=>{
+    hblFiles=[]; mblFile=null; hblRows=[]; mblRow=null; rawTexts=[];
+    $("hblInput").value=""; $("mblInput").value="";
+    renderFileLists();
+    ["detailCard","mblCard","resultCard","rawCard"].forEach(id=>$(id).style.display="none");
+    statusBox.className="status info";
+    statusBox.textContent="";
+  };
+</script>
+</body>
+</html>

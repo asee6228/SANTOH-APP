@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="36" fill="#0B1E33"/>
+  <g stroke="#C99A3D" stroke-width="2" opacity="0.35">
+    <line x1="0" y1="150" x2="192" y2="150"/>
+    <line x1="0" y1="158" x2="192" y2="158"/>
+    <line x1="0" y1="166" x2="192" y2="166"/>
+  </g>
+  <text x="96" y="104" font-family="'IBM Plex Mono', 'Courier New', monospace" font-size="58" font-weight="700" fill="#F2F0EA" text-anchor="middle">ST</text>
+  <rect x="56" y="120" width="80" height="3" fill="#C99A3D"/>
+</svg>

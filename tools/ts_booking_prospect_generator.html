@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T/S Booking Prospect Generator — Santoh</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --navy:#164f68;
+    --navy-2:#0f7187;
+    --navy-3:#1598aa;
+    --orange:#f7b500;
+    --orange-dark:#e49a00;
+    --red:#d9252a;
+    --aqua:#42bfd0;
+    --bg:#f6fafb;
+    --card:#ffffff;
+    --ink:#26343a;
+    --muted:#7d8b91;
+    --line:#dce7e9;
+    --soft:#eef7f8;
+    --good:#27845a;
+    --warn:#cf493e;
+    --shadow:0 10px 26px rgba(28,98,116,.08);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:"Pretendard","Noto Sans KR","Segoe UI",Arial,sans-serif;
+    background:
+      linear-gradient(135deg,rgba(66,191,208,.08) 0 18%,transparent 18% 100%),
+      linear-gradient(180deg,#ffffff 0,#f7fbfc 250px,#f4f8f9 100%);
+    color:var(--ink);
+  }
+  body::before{content:"";display:block;height:5px;background:linear-gradient(90deg,var(--aqua) 0 70%,var(--orange) 70% 87%,var(--red) 87% 100%);}
+  .wrap{max-width:1220px;margin:0 auto;padding:22px 22px 72px;}
+
+  header{
+    position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:18px;
+    min-height:126px;padding:28px 30px;margin-bottom:20px;background:#fff;
+    border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  header::before{content:"";position:absolute;left:0;top:0;width:100%;height:6px;background:linear-gradient(90deg,var(--aqua),#58c7d6 72%,var(--orange) 72% 88%,var(--red) 88%);}
+  header::after{content:"";position:absolute;right:-42px;bottom:-52px;width:245px;height:95px;background:linear-gradient(135deg,transparent 0 23%,var(--red) 23% 43%,var(--orange) 43% 61%,var(--aqua) 61%);transform:skewX(-28deg);opacity:.95;}
+  .brand{position:relative;z-index:1;display:flex;align-items:center;gap:16px;}
+  .brand-mark{width:54px;height:54px;border-radius:50%;background:#fff;border:3px solid var(--orange);display:grid;place-items:center;color:var(--navy-2);font-size:22px;font-weight:900;letter-spacing:-.06em;box-shadow:0 5px 14px rgba(247,181,0,.18);}
+  .brand-copy small{display:block;color:var(--orange-dark);font-size:10px;font-weight:800;letter-spacing:.18em;margin-bottom:5px;}
+  header h1{font-size:24px;margin:0;color:#26343a;letter-spacing:-.02em;}
+  header p{margin:6px 0 0;font-size:12.5px;color:var(--muted);}
+  .header-meta{position:relative;z-index:1;text-align:right;margin-right:74px;}
+  .badge{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;color:var(--navy-2);border:1px solid #b9dce1;background:#f1fafb;padding:7px 11px;border-radius:999px;letter-spacing:.08em;white-space:nowrap;}
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(247,181,0,.15);}
+  .header-version{margin-top:8px;color:#8ba0a6;font-size:10.5px;letter-spacing:.05em;}
+
+  .progress-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 20px;}
+  .progress-item{position:relative;background:#fff;border:1px solid var(--line);border-radius:4px;padding:13px 14px 13px 48px;box-shadow:0 4px 12px rgba(28,98,116,.04);}
+  .progress-item span{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--navy-2);font-size:11px;font-weight:800;}
+  .progress-item strong{display:block;color:#31515c;font-size:11.5px;}.progress-item small{display:block;margin-top:2px;color:var(--muted);font-size:9.5px;}
+  .progress-item.active{border-color:#9edce4;background:#f4fbfc;}.progress-item.active span{background:var(--aqua);color:#fff;}
+
+  .step{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:24px 26px;margin-bottom:18px;box-shadow:var(--shadow);}
+  .step-title{display:flex;align-items:center;gap:12px;margin:0 0 10px;}
+  .step-num{width:32px;height:32px;border-radius:50%;background:var(--aqua);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;box-shadow:0 4px 10px rgba(66,191,208,.2);}
+  .step-title h2{font-size:17px;margin:0;color:#254b57;letter-spacing:-.02em;}.step-desc{font-size:12px;color:var(--muted);margin:0 0 18px 44px;line-height:1.65;}
+
+  .paste-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}.paste-col{background:#fbfdfd;border:1px solid #e4edef;border-radius:4px;padding:14px;}
+  .paste-col label{display:block;font-size:11.5px;font-weight:800;color:#315b67;margin-bottom:8px;letter-spacing:.01em;}
+  textarea{width:100%;font-family:'Consolas','Courier New',monospace;font-size:11.5px;line-height:1.55;border:1px solid var(--line);border-radius:3px;padding:12px;resize:vertical;color:var(--ink);background:#fff;transition:.18s;}
+  textarea.paste-area{height:220px;} textarea.remark-area{height:120px;} textarea.profit-area{height:100px;} textarea.dragover-ta{outline:3px solid rgba(66,191,208,.18);border-color:var(--aqua);}
+
+  .dropzone{position:relative;border:2px dashed #b9d8dd;border-radius:4px;padding:30px 22px;text-align:center;cursor:pointer;transition:.18s;margin-bottom:16px;background:linear-gradient(180deg,#fbfefe,#f3fafb);}
+  .dropzone:hover,.dropzone.dragover{border-color:var(--aqua);background:#eefafb;transform:translateY(-1px);box-shadow:0 9px 20px rgba(66,191,208,.10);}
+  .dropzone-icon{width:46px;height:46px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:#e2f5f7;color:var(--navy-2);font-size:23px;font-weight:900;}
+  .dropzone-text{font-size:13.5px;font-weight:800;color:#315b67;}.dropzone-hint{font-size:10.5px;color:var(--muted);margin-top:5px;}
+  .drop-status-list{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 14px;}.drop-chip{font-size:10.5px;padding:5px 10px;border-radius:999px;background:#eef7f8;color:var(--navy-2);border:1px solid var(--line);font-weight:700;}
+  .drop-chip.ok{background:#eaf6ee;color:var(--good);border-color:#bdddc7;}.drop-chip.err{background:#fff0eb;color:var(--warn);border-color:#f2c1b2;}
+
+  .btn-row{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  button{font-family:inherit;font-size:12px;font-weight:800;letter-spacing:.01em;padding:10px 18px;border-radius:3px;border:1px solid var(--navy-2);cursor:pointer;background:var(--navy-2);color:#fff;transition:.16s;box-shadow:0 5px 12px rgba(15,113,135,.14);}
+  button:hover{background:#0b6073;transform:translateY(-1px);}button:active{transform:translateY(0);}button.secondary{background:#fff;color:var(--navy-2);box-shadow:none;}button.secondary:hover{background:var(--soft);}
+  button.accent{background:var(--orange);border-color:var(--orange);color:#352700;box-shadow:0 6px 14px rgba(247,181,0,.22);}button.accent:hover{background:var(--orange-dark);color:#fff;}
+  .status-msg{font-size:11.5px;color:var(--good);font-weight:700;}.status-msg.warn{color:var(--warn);}
+
+  .field-groups{display:grid;grid-template-columns:1fr 1fr;gap:18px;}.group{background:#fcfefe;border:1px solid #e2ecee;border-radius:4px;padding:16px 16px 10px;}
+  .group h3{font-size:11px;color:#315b67;text-transform:uppercase;letter-spacing:.09em;margin:0 0 14px;padding-bottom:9px;border-bottom:1px solid #dce9eb;position:relative;}
+  .group h3::after{content:"";position:absolute;left:0;bottom:-1px;width:52px;height:3px;background:linear-gradient(90deg,var(--aqua) 0 66%,var(--orange) 66%);}
+  .field-row{display:grid;grid-template-columns:128px 1fr;gap:10px;align-items:center;margin-bottom:9px;}.field-row.full{grid-template-columns:1fr;}.field-row label{font-size:11px;color:#65777d;font-weight:700;}
+  .field-row input,.field-row select{width:100%;font-family:inherit;font-size:12px;padding:8px 9px;border:1px solid #d5e2e5;border-radius:3px;color:var(--ink);background:#fff;transition:.16s;}
+  .field-row input:hover,.field-row select:hover,textarea:hover{border-color:#add1d7;}.field-row input:focus,.field-row select:focus,textarea:focus{outline:none;border-color:var(--aqua);box-shadow:0 0 0 3px rgba(66,191,208,.12);}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}.hint{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.55;}.flag{font-size:10px;color:var(--warn);font-weight:800;}
+
+  .preview-wrap{overflow-x:auto;border:1px solid #cddde0;border-radius:3px;background:#fff;box-shadow:inset 0 0 0 5px #f7fbfc;}
+  table.preview{border-collapse:collapse;width:100%;min-width:920px;font-size:11px;}table.preview td{border:1px solid #bdcdd1;padding:6px 7px;text-align:center;vertical-align:middle;white-space:pre-line;}
+  table.preview td.hdr{background:var(--navy-2);color:#fff;font-weight:800;font-size:10.5px;}table.preview td.title{background:#164f68;color:#fff;font-weight:800;font-size:14px;letter-spacing:.02em;}table.preview td.remark{text-align:left;font-size:9.5px;white-space:pre-line;}table.preview td.big{font-size:14px;font-weight:800;}
+  footer.note{font-size:10.8px;color:var(--muted);line-height:1.75;margin-top:8px;background:#f6fbfc;border-left:3px solid var(--orange);padding:12px 14px;border-radius:0 3px 3px 0;}footer.note strong{color:var(--ink);}
+  .site-footer{text-align:center;color:#849298;font-size:10.5px;padding:8px 0 0;letter-spacing:.02em;}.site-footer strong{color:var(--navy-2);}
+
+  @media (max-width:820px){
+    .wrap{padding:16px 12px 50px;}header{padding:22px 20px;border-radius:3px;}.brand-mark{width:46px;height:46px;}.header-meta{text-align:left;margin-right:0;}header h1{font-size:20px;}.progress-nav{grid-template-columns:1fr 1fr;}.paste-grid,.field-groups{grid-template-columns:1fr;}.step{padding:20px 16px;border-radius:3px;}.step-desc{margin-left:0;}.field-row{grid-template-columns:1fr;gap:5px;}.group{padding:14px 12px 8px;}
+  }
+
+
+  /* SANTOH brand override: black / yellow / red */
+  :root{
+    --navy:#111111;
+    --navy-2:#1a1a1a;
+    --navy-3:#2a2a2a;
+    --orange:#f4c400;
+    --orange-dark:#d9aa00;
+    --red:#d71920;
+    --aqua:#f4c400;
+    --bg:#f3f3f3;
+    --card:#ffffff;
+    --ink:#1b1b1b;
+    --muted:#707070;
+    --line:#d8d8d8;
+    --soft:#f5f5f5;
+    --warn:#d71920;
+    --shadow:0 10px 26px rgba(0,0,0,.08);
+  }
+  body{
+    background:linear-gradient(180deg,#111 0,#111 210px,#f3f3f3 210px,#f3f3f3 100%);
+  }
+  body::before{height:6px;background:linear-gradient(90deg,var(--orange) 0 78%,var(--red) 78% 100%);}
+  header{background:#fff;border-color:#d1d1d1;}
+  header::before{background:linear-gradient(90deg,#111 0 72%,var(--orange) 72% 90%,var(--red) 90%);}
+  header::after{background:linear-gradient(135deg,transparent 0 23%,var(--red) 23% 43%,var(--orange) 43% 64%,#111 64%);}
+  .brand-mark{border-color:var(--orange);color:#111;box-shadow:0 5px 14px rgba(244,196,0,.22);}
+  .brand-copy small{color:#b78f00;}
+  .badge{color:#111;border-color:#d4d4d4;background:#fafafa;}
+  .badge::before{background:var(--red);box-shadow:0 0 0 4px rgba(215,25,32,.12);}
+  .progress-item{border-color:#d8d8d8;box-shadow:0 4px 12px rgba(0,0,0,.04);}
+  .progress-item span{background:#efefef;color:#111;}
+  .progress-item strong{color:#222;}
+  .progress-item.active{border-color:var(--orange);background:#fffbed;}
+  .progress-item.active span{background:var(--orange);color:#111;}
+  .step-num{background:#111;color:#fff;box-shadow:none;}
+  .step-title h2{color:#202020;}
+  .paste-col,.group{background:#fcfcfc;border-color:#e0e0e0;}
+  .paste-col label,.group h3,.dropzone-text{color:#222;}
+  .group h3{border-bottom-color:#dedede;}
+  .group h3::after{background:linear-gradient(90deg,var(--orange) 0 72%,var(--red) 72%);}
+  .dropzone{border-color:#bdbdbd;background:linear-gradient(180deg,#fff,#f7f7f7);}
+  .dropzone:hover,.dropzone.dragover{border-color:var(--orange);background:#fffbea;box-shadow:0 9px 20px rgba(244,196,0,.12);}
+  .dropzone-icon{background:#111;color:var(--orange);}
+  .drop-chip{background:#f1f1f1;color:#222;}
+  button{background:#111;border-color:#111;box-shadow:0 5px 12px rgba(0,0,0,.14);}
+  button:hover{background:#2a2a2a;}
+  button.secondary{color:#111;border-color:#111;}
+  button.secondary:hover{background:#f2f2f2;}
+  button.accent{background:var(--orange);border-color:var(--orange);color:#111;box-shadow:0 6px 14px rgba(244,196,0,.22);}
+  button.accent:hover{background:var(--red);border-color:var(--red);color:#fff;}
+  .field-row input:hover,.field-row select:hover,textarea:hover{border-color:#aaa;}
+  .field-row input:focus,.field-row select:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(244,196,0,.18);}
+  table.preview td.hdr{background:#111;}
+  table.preview td.title{background:#000;}
+  footer.note{background:#fafafa;border-left-color:var(--orange);}
+  .site-footer strong{color:#111;}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <div class="brand-copy">
+        <small>SANTOH INC. · FORWARDING AUTOMATION</small>
+        <h1>T/S Booking Prospect Generator</h1>
+        <p>Debit Note + HBL PDF를 기반으로 T/S BOOKING PROSPECT 엑셀을 자동 생성합니다.</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="badge">SANTOH INTERNAL SYSTEM</span>
+      <div class="header-version">BOOKING AUTOMATION SUITE · v2.0</div>
+    </div>
+  </header>
+
+  <nav class="progress-nav" aria-label="작업 단계">
+    <div class="progress-item active"><span>01</span><strong>Upload</strong><small>PDF 파일 등록</small></div>
+    <div class="progress-item"><span>02</span><strong>Parse</strong><small>데이터 자동 인식</small></div>
+    <div class="progress-item"><span>03</span><strong>Review</strong><small>내용 확인 및 수정</small></div>
+    <div class="progress-item"><span>04</span><strong>Export</strong><small>엑셀 생성</small></div>
+  </nav>
+
+  <!-- STEP 1 -->
+  <div class="step">
+    <div class="step-title"><span class="step-num">1</span><h2>Debit Note / HBL 파일 업로드</h2></div>
+    <p class="step-desc">DC(Debit Note)와 HBL PDF 파일을 아래로 드래그하면(두 개 한 번에 가능) 내용을 읽어 자동으로 구분해 채우고 바로 인식까지 실행합니다. 직접 텍스트를 붙여넣거나 수정할 수도 있습니다.</p>
+    <div class="dropzone" id="pdfDropzone" tabindex="0">
+      <div class="dropzone-icon">＋</div>
+      <div class="dropzone-text">DC + HBL PDF를 여기로 드래그하거나 클릭해서 선택</div>
+      <div class="dropzone-hint">두 파일을 동시에 드롭해도 내용을 보고 자동으로 구분합니다</div>
+      <input type="file" id="pdfFileInput" accept="application/pdf" multiple style="display:none">
+    </div>
+    <div id="dropStatus" class="drop-status-list"></div>
+    <div class="paste-grid">
+      <div class="paste-col">
+        <label>Debit Note (D/C Note) 텍스트</label>
+        <textarea id="dnText" class="paste-area" placeholder="PDF를 이 칸에 드래그하거나, Partner : [KURIBA] ... House No : ... 등 Debit Note 전체 텍스트를 붙여넣으세요"></textarea>
+      </div>
+      <div class="paste-col">
+        <label>HBL 텍스트</label>
+        <textarea id="hblText" class="paste-area" placeholder="PDF를 이 칸에 드래그하거나, Shipper / Consignee / Gross weight / Measurement 등 HBL 전체 텍스트를 붙여넣으세요"></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="parseBtn">자동 인식</button>
+      <span id="parseStatus" class="status-msg"></span>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step">
+    <div class="step-title"><span class="step-num">2</span><h2>내용 확인 및 수정</h2></div>
+    <p class="step-desc">자동 인식은 참고용입니다. 특히 <strong>LINE 코드</strong>와 <strong>Place of Receipt</strong>는 항상 직접 확인해주세요.</p>
+
+    <div class="field-groups">
+      <div class="group">
+        <h3>항로 정보</h3>
+        <div class="field-row"><label>Partner 코드</label><input id="partnerCode" placeholder="예: KURIBA"></div>
+        <div class="field-row"><label>POL (선적항)</label><input id="pol" placeholder="예: DALIAN"></div>
+        <div class="field-row"><label>Place of Receipt</label><input id="porReceipt" placeholder="예: QINHUANGDAO"></div>
+        <div class="field-row"><label>LINE 코드 <span class="flag">*확인필요</span></label><input id="lineCode" placeholder="예: NSSL"></div>
+        <div class="field-row"><label>ETD</label><input id="etd" type="date"></div>
+        <div class="field-row"><label>ETA</label><input id="eta" type="date"></div>
+        <div class="field-row"><label>Vessel</label><input id="vessel" placeholder="예: SUNNY IVY"></div>
+        <div class="field-row"><label>Voyage</label><input id="voyage" placeholder="예: 2609E"></div>
+        <div class="field-row"><label>Discharge Port</label><input id="podDischarge" placeholder="예: HACHINOHE"></div>
+      </div>
+
+      <div class="group">
+        <h3>B/L &amp; 화물 정보</h3>
+        <div class="field-row"><label>Master B/L No</label><input id="masterNo" placeholder="예: NSSLADLC26F00229"></div>
+        <div class="field-row"><label>House B/L No</label><input id="houseNo" placeholder="예: NSSLADLC26F00229"></div>
+        <div class="field-row full">
+          <label>Shipper (전체명)</label>
+          <input id="shipperName" placeholder="예: QINHUANGDAO FECT METAL PRODUCTS">
+        </div>
+        <div class="field-row"><label>Consignee(약칭)</label><input id="consigneeShort" placeholder="예: SEIKAN"></div>
+        <div class="field-row">
+          <label>C/T (수량/단위)</label>
+          <div class="two"><input id="ctQty" placeholder="125"><input id="ctUnit" placeholder="SETS"></div>
+        </div>
+        <div class="field-row">
+          <label>Weight / CBM</label>
+          <div class="two"><input id="weight" placeholder="10780" type="number" step="any"><input id="cbm" placeholder="40" type="number" step="any"></div>
+        </div>
+        <div class="field-row">
+          <label>P/C</label>
+          <select id="pc"><option value="C">C (Collect)</option><option value="P">P (Prepaid)</option></select>
+        </div>
+        <div class="field-row">
+          <label>Container</label>
+          <div class="two"><input id="containerSize" placeholder="40HQ"><input id="containerCount" placeholder="1" type="number"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-groups" style="margin-top:20px;">
+      <div class="group">
+        <h3>원가 내역 — SELL</h3>
+        <textarea id="sellRemark" class="remark-area" placeholder="SELLING (CC JP)&#10;OCF: $900/40HQ&#10;..."></textarea>
+      </div>
+      <div class="group">
+        <h3>원가 내역 — BUY</h3>
+        <textarea id="buyRemark" class="remark-area" placeholder="BUYING (PP CN)&#10;OCF: $750/40HQ&#10;..."></textarea>
+      </div>
+    </div>
+
+    <div class="group" style="margin-top:20px;">
+      <h3>Profit Share (K9) — 수기 입력분 반영</h3>
+      <p class="hint" style="margin:0 0 8px;">KURIBA 금액은 Debit Note COMMISSION에서 자동 채워집니다. STKIDL / STKIDLS 등 나머지 배분 값은 DN 발행 시 전달받은 값을 그대로 붙여넣어 주세요.</p>
+      <textarea id="profitShare" class="profit-area"></textarea>
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="step">
+    <div class="step-title"><span class="step-num">3</span><h2>미리보기</h2></div>
+    <p class="step-desc">실제 엑셀 레이아웃을 단순화한 미리보기입니다. 서식(테두리·병합 등)은 다운로드된 파일에서 그대로 유지됩니다.</p>
+    <div class="preview-wrap">
+      <table class="preview" id="previewTable"></table>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step">
+    <div class="step-title"><span class="step-num">4</span><h2>엑셀 생성</h2></div>
+    <div class="btn-row">
+      <button id="genBtn" class="accent">엑셀 생성 및 다운로드</button>
+      <span id="genStatus" class="status-msg"></span>
+    </div>
+    <footer class="note">
+      <strong>참고:</strong> 이 도구는 SEIKAN 건(NSSLADLC26F00229) 양식을 기준 템플릿으로 사용해 서식을 그대로 보존합니다.
+      LINE 코드는 B/L 번호 앞 알파벳(예: NSSLADLC → NSSL)을 기준으로 추정한 값이라 실제 선사 코드와 다를 수 있으니 꼭 확인해주세요.
+      Place of Receipt, 전체 Shipper명 등은 HBL 서식 특성상(라벨이 텍스트로 추출되지 않음) 자동 인식이 불완전할 수 있어 항상 2단계에서 검토가 필요합니다.
+    </footer>
+  </div>
+
+  <div class="site-footer"><strong>© 2026 SANTOH INC.</strong> · Internal Forwarding Automation Tool</div>
+</div>
+
+<script>
+const TEMPLATE_B64 = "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";
+
+/* ---------- PDF 드래그앤드롭 텍스트 추출 ---------- */
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+// 단순 copy&paste는 PDF 내부 텍스트 배치 순서에 좌우돼 라벨/값이 뒤섞이는 경우가 많다.
+// pdf.js로 각 텍스트 조각의 좌표를 읽어 y좌표(줄)로 묶고 x좌표로 정렬해 실제 인쇄 레이아웃과
+// 같은 순서의 텍스트를 재구성한다(사람이 PDF 뷰어에서 전체 선택해 복사한 것과 유사한 결과).
+async function extractPdfLayoutText(file){
+  const buf = await file.arrayBuffer();
+  const doc = await pdfjsLib.getDocument({data: buf}).promise;
+  let fullText = '';
+  for(let p = 1; p <= doc.numPages; p++){
+    const page = await doc.getPage(p);
+    const content = await page.getTextContent();
+    const items = content.items.map(it => ({str: it.str, x: it.transform[4], y: it.transform[5], w: it.width}));
+    const lines = {};
+    items.forEach(it => {
+      const key = Math.round(it.y / 2) * 2;
+      (lines[key] = lines[key] || []).push(it);
+    });
+    const ys = Object.keys(lines).map(Number).sort((a, b) => b - a);
+    ys.forEach(y => {
+      const lineItems = lines[y].sort((a, b) => a.x - b.x);
+      let lineStr = '';
+      let lastEnd = null;
+      lineItems.forEach(it => {
+        if(lastEnd !== null){
+          const gap = it.x - lastEnd;
+          lineStr += gap > 8 ? '  ' : (gap > 2 ? ' ' : '');
+        }
+        lineStr += it.str;
+        lastEnd = it.x + it.w;
+      });
+      fullText += lineStr + '\n';
+    });
+  }
+  return fullText;
+}
+
+function classifyPdfText(text){
+  if(/DEBIT NOTE/i.test(text)) return 'dn';
+  // HBL 양식에 따라 "BILL OF LADING" 류 문구가 로고/그래픽으로 처리돼 텍스트로 뽑히지 않는
+  // 경우가 있어(Dalian Santoh 서식 등), 항상 텍스트로 존재하는 화물 데이터 값도 함께 본다.
+  // 주의: pdf.js 레이아웃 추출 시 좌표 간격이 좁으면 공백 없이 값이 붙는 경우가 있다
+  // (예: "SHIPPER'SLOAD&COUNT", "10,780.000KGS"). \b 경계나 공백 필수 매칭을 쓰면 숫자와
+  // 단위 사이에 공백이 없을 때 두 조건 모두 실패해 DC/HBL 두 파일을 동시에 드롭했을 때
+  // HBL이 구분 실패로 빠지는 원인이 되므로, 아래 패턴은 공백 유무에 관계없이 매칭되게 한다.
+  if(/BILL OF LADING|NEGOTIABLE FIATA|COMBINED TRANSPORT|SHIPPER'?S\s*LOAD/i.test(text)) return 'hbl';
+  if(/FREIGHT\s*(COLLECT|PREPAID)/i.test(text) && /[\d,]+\.\d{3}\s*(KGS|CBM)/i.test(text)) return 'hbl';
+  return null;
+}
+
+function addDropChip(label, cls){
+  const chip = document.createElement('span');
+  chip.className = 'drop-chip' + (cls ? (' ' + cls) : '');
+  chip.textContent = label;
+  document.getElementById('dropStatus').appendChild(chip);
+  return chip;
+}
+
+// forceKind가 주어지면(특정 textarea에 직접 드롭한 경우) 자동 판별 없이 그 칸에 바로 채운다.
+// usedKinds는 같은 배치(동시 드롭)에서 이미 채워진 종류를 추적해, 두 파일이 같은 종류로
+// 오판별될 때 뒤 파일이 앞 파일 내용을 말없이 덮어쓰는 것을 막는다.
+async function handlePdfFile(file, forceKind, usedKinds){
+  const chip = addDropChip(file.name + ' — 읽는 중...', '');
+  try{
+    const text = await extractPdfLayoutText(file);
+    let kind = forceKind || classifyPdfText(text);
+    let conflict = false;
+    if(kind && usedKinds && usedKinds.has(kind)){
+      const other = kind === 'dn' ? 'hbl' : 'dn';
+      if(!usedKinds.has(other)){
+        // 같은 배치에서 이미 이 종류가 채워짐: 비어있는 반대쪽 칸에 대신 넣고 확인을 요청한다.
+        kind = other;
+        conflict = true;
+      } else {
+        // 두 칸 다 이미 채워짐: 자동 배정하지 않고 사용자 확인을 받는다.
+        kind = null;
+        conflict = true;
+      }
+    }
+    if(kind === 'dn'){
+      document.getElementById('dnText').value = text;
+      chip.textContent = file.name + ' → DC(Debit Note)로 인식' + (conflict ? ' (⚠ 자동판별 충돌 — 확인 필요)' : '');
+      chip.className = 'drop-chip ' + (conflict ? 'err' : 'ok');
+      if(usedKinds) usedKinds.add('dn');
+    } else if(kind === 'hbl'){
+      document.getElementById('hblText').value = text;
+      chip.textContent = file.name + ' → HBL로 인식' + (conflict ? ' (⚠ 자동판별 충돌 — 확인 필요)' : '');
+      chip.className = 'drop-chip ' + (conflict ? 'err' : 'ok');
+      if(usedKinds) usedKinds.add('hbl');
+    } else {
+      chip.textContent = file.name + ' — DC/HBL 구분 실패, 직접 텍스트 칸에 드래그해주세요';
+      chip.className = 'drop-chip err';
+    }
+  }catch(err){
+    console.error(err);
+    chip.textContent = file.name + ' — 읽기 실패: ' + err.message;
+    chip.className = 'drop-chip err';
+  }
+}
+
+async function handleDroppedFiles(fileList, forceKind){
+  const files = Array.from(fileList || []).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+  if(!files.length) return;
+  const usedKinds = new Set();
+  for(const f of files){
+    await handlePdfFile(f, files.length === 1 ? forceKind : null, files.length > 1 ? usedKinds : null);
+  }
+  if(document.getElementById('dnText').value.trim() || document.getElementById('hblText').value.trim()){
+    document.getElementById('parseBtn').click();
+  }
+}
+
+const pdfDropzone = document.getElementById('pdfDropzone');
+const pdfFileInput = document.getElementById('pdfFileInput');
+pdfDropzone.addEventListener('click', () => pdfFileInput.click());
+pdfFileInput.addEventListener('change', e => { handleDroppedFiles(e.target.files); pdfFileInput.value = ''; });
+['dragover', 'dragenter'].forEach(evt => pdfDropzone.addEventListener(evt, e => { e.preventDefault(); pdfDropzone.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(evt => pdfDropzone.addEventListener(evt, e => { e.preventDefault(); pdfDropzone.classList.remove('dragover'); }));
+pdfDropzone.addEventListener('drop', e => handleDroppedFiles(e.dataTransfer.files));
+
+function wireTextareaDrop(id, kind){
+  const el = document.getElementById(id);
+  ['dragover', 'dragenter'].forEach(evt => el.addEventListener(evt, e => { e.preventDefault(); el.classList.add('dragover-ta'); }));
+  el.addEventListener('dragleave', () => el.classList.remove('dragover-ta'));
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    el.classList.remove('dragover-ta');
+    handleDroppedFiles(e.dataTransfer.files, kind);
+  });
+}
+wireTextareaDrop('dnText', 'dn');
+wireTextareaDrop('hblText', 'hbl');
+
+/* ---------- Parsing helpers ---------- */
+
+const DN_LABELS = ['Partner','House No','Master No','E\\.T\\.D','E\\.T\\.A','Inv\\.\\s*Date',
+  'L\\.Port','D\\.port','Vessel','Voyage','Container','Package','Shipper','Consignee','Notify'];
+
+function parseLabelValuePairs(text){
+  // DN 값은 인쇄 폭 제약으로 다음 라벨과 공백 한 칸만 남기고 붙는 경우가 있어(예: 길어서 잘린
+  // Shipper 값 바로 뒤에 "Consignee :"가 붙음) 경계 판정에 "알려진 라벨 목록"을 사용한다.
+  const result = {};
+  const labelAlt = DN_LABELS.join('|');
+  const regex = new RegExp('(' + labelAlt + ')\\s*:\\s*([^\\n]+?)(?=\\s+(?:' + labelAlt + ')\\s*:|\\n|$)', 'g');
+  let m;
+  while((m = regex.exec(text)) !== null){
+    const label = m[1].trim();
+    const value = m[2].trim();
+    if(label && value) result[label] = value;
+  }
+  return result;
+}
+
+function extractCommission(text){
+  const line = text.split('\n').find(l => /COMMISSION/i.test(l));
+  if(!line) return '';
+  const nums = line.match(/[\d,]+\.\d{2}/g);
+  if(!nums || !nums.length) return '';
+  return nums[nums.length-1].replace(/,/g,'');
+}
+
+function extractRemark(text){
+  // Bank Information은 Remark 뒤에 항상 붙지만, DN이 1페이지에 다 들어가는 경우 Print Date보다
+  // 먼저 나오기도 해 Print Date만으로는 못 끊는다. 둘 중 먼저 나오는 마커에서 끊는다.
+  const m = text.match(/Remark\s*\n([\s\S]*?)(?:\nBank Information|\nPrint Date|$)/i);
+  if(!m) return {sell:'', buy:''};
+  const bodyLines = m[1].split('\n').map(l=>l.trim());
+  while(bodyLines.length && !bodyLines[0]) bodyLines.shift();
+  while(bodyLines.length && !bodyLines[bodyLines.length-1]) bodyLines.pop();
+  const body = bodyLines.join('\n');
+  const parts = body.split(/\n(?=BUYING)/i);
+  // F8/H8 헤더 셀에 이미 "SELL"/"BUY"가 표시되므로, 본문 첫 줄의 "SELLING (...)"/"BUYING (...)"
+  // 헤더는 중복이라 제외한다(실제 완료된 BOOKING PROSPECT들의 공통 관례).
+  const stripHeader = (s, re) => s.replace(re, '').trim();
+  const sell = stripHeader(parts[0]||'', /^SELLING[^\n]*\n?/i);
+  const buy = stripHeader(parts[1]||'', /^BUYING[^\n]*\n?/i);
+  return { sell, buy };
+}
+
+function parseContainerField(raw){
+  if(!raw) return {size:'', count:''};
+  const m = raw.trim().match(/^(\d{2}[A-Z]{1,3})X(\d+)/i);
+  if(m) return {size:m[1].toUpperCase(), count:m[2]};
+  return {size: raw.trim().toUpperCase(), count:'1'};
+}
+
+function normalizeUnit(u){
+  if(!u) return '';
+  u = u.trim().toUpperCase();
+  if(/SS$/.test(u)) u = u.replace(/SS$/,'S');
+  return u;
+}
+
+function stripConsigneeSuffix(name){
+  if(!name) return '';
+  return name.trim().replace(/\s+(INC\.?|CO\.,?\s*LTD\.?|LTD\.?|CORP\.?|CORPORATION)\s*$/i,'').trim();
+}
+
+// DN 필드는 인쇄 폭이 고정돼 있어 회사명이 길면 중간에서 잘린다(예: "...CO.,LT").
+// 그 상태로는 접미사 제거 정규식이 매치되지 않으므로, HBL 텍스트에서 이 잘린 값을
+// 접두사로 갖는 온전한 줄을 찾아 있으면 그 값으로 대체한다. 다만 HBL 줄이 원래 값보다
+// 훨씬 길면(예: "TO ORDER" 같은 값 뒤에 전혀 다른 문구가 이어지는 경우) 오적용 위험이
+// 커서, 접미사를 마저 채우는 수준(10자 이내 차이)일 때만 대체한다.
+function findFullNameInHBL(hblText, truncated){
+  const prefix = (truncated||'').trim();
+  const prefixUpper = prefix.toUpperCase();
+  if(prefixUpper.length < 4) return prefix;
+  const lines = (hblText||'').split('\n').map(l=>l.trim()).filter(Boolean);
+  const hit = lines.find(l => l.toUpperCase().startsWith(prefixUpper) && (l.length - prefix.length) <= 10);
+  return hit || prefix;
+}
+
+function toISODate(str){
+  const m = (str||'').match(/(\d{4})-(\d{2})-(\d{2})/);
+  if(!m) return '';
+  return m[1]+'-'+m[2]+'-'+m[3];
+}
+
+function parseDN(text){
+  const kv = parseLabelValuePairs(text);
+  const out = {};
+  if(kv['Partner']){
+    const bm = kv['Partner'].match(/\[(\w+)\]/);
+    out.partnerCode = bm ? bm[1] : '';
+  }
+  out.houseNo = kv['House No'] || '';
+  out.masterNo = kv['Master No'] || '';
+  out.etd = toISODate(kv['E.T.D']);
+  out.eta = toISODate(kv['E.T.A']);
+  out.pol = (kv['L.Port']||'').split(',')[0].trim();
+  out.podDischarge = (kv['D.port']||'').split(',')[0].trim();
+  out.vessel = kv['Vessel'] || '';
+  out.voyage = kv['Voyage'] || '';
+  out.container = kv['Container'] || '';
+  out.shipperName = kv['Shipper'] || '';
+  out.consignee = kv['Consignee'] || '';
+  out.ctQty = '';
+  out.ctUnit = '';
+  if(kv['Package']){
+    const pm = kv['Package'].match(/([\d,]+)\s*([A-Za-z]+)/);
+    if(pm){ out.ctQty = pm[1]; out.ctUnit = normalizeUnit(pm[2]); }
+  }
+  out.commission = extractCommission(text);
+  const remark = extractRemark(text);
+  out.sellRemark = remark.sell;
+  out.buyRemark = remark.buy;
+  return out;
+}
+
+// HBL 양식마다 상단 상용구가 다르다(예: "Shipper   <B/L No>", "FBL", "COMBINED TRANSPORT" 등
+// 라벨/문서종류 표기가 실제 텍스트로 존재하는 서식도 있음). B/L 번호가 포함된 줄과 흔한
+// 상용구 줄을 건너뛰고 첫 실제 회사명 줄을 채택한다.
+const HBL_BOILERPLATE_LINE = /^(FBL|B\/L|BILL OF LADING|COMBINED TRANSPORT|NEGOTIABLE FIATA.*|SHIPPER|CONSIGNEE|NOTIFY.*|PLACE OF RECEIPT|OCEAN VESSEL.*|PORT OF (LOADING|DISCHARGE)|PLACE OF DELIVERY|MARKS AND NUMBERS.*|COPY NON.?NEGOTIABLE)$/i;
+
+function parseHBL(text){
+  const out = {};
+  const wm = text.match(/([\d,]+\.\d{3})\s*KGS/i);
+  if(wm) out.weight = Math.round(parseFloat(wm[1].replace(/,/g,'')));
+  const cm = text.match(/([\d,]+\.\d{3})\s*CBM/i);
+  if(cm) out.cbm = Math.round(parseFloat(cm[1].replace(/,/g,'')));
+  const fm = text.match(/FREIGHT\s+(COLLECT|PREPAID)/i);
+  if(fm) out.pc = /PREPAID/i.test(fm[1]) ? 'P' : 'C';
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const blNoMatch = text.match(/\b[A-Z0-9]{8,}\b/);
+  const blNo = blNoMatch ? blNoMatch[0] : '';
+  let shipperLine = '';
+  for(const line of lines){
+    if(/^[A-Z0-9]{8,}$/.test(line)) continue; // skip bare B/L-number-like lines
+    if(blNo && line.toUpperCase().includes(blNo)) continue; // skip lines carrying the B/L no (e.g. "Shipper   <no>")
+    if(HBL_BOILERPLATE_LINE.test(line)) continue; // skip known label/boilerplate lines
+    shipperLine = line;
+    break;
+  }
+  out.shipperNameFull = shipperLine;
+  return out;
+}
+
+function wrapBLNo(no){
+  if(!no) return '';
+  const m = no.match(/^([A-Za-z]+)(.+)$/);
+  if(!m) return no;
+  return m[1] + '\n' + m[2];
+}
+
+function wrapShipper(name){
+  if(!name) return '';
+  const words = name.replace(/\bCO\.,?\s*LTD\.?$/i,'').trim().split(/\s+/);
+  const lines = [];
+  let cur = '';
+  const maxLen = 12;
+  words.forEach(w=>{
+    if((cur + ' ' + w).trim().length > maxLen && cur){
+      lines.push(cur.trim());
+      cur = w;
+    } else {
+      cur = (cur + ' ' + w).trim();
+    }
+  });
+  if(cur) lines.push(cur.trim());
+  return lines.join('\n');
+}
+
+/* ---------- Field <-> UI ---------- */
+
+const ids = ['partnerCode','pol','porReceipt','lineCode','etd','eta','vessel','voyage','podDischarge',
+  'masterNo','houseNo','shipperName','consigneeShort','ctQty','ctUnit','weight','cbm','pc',
+  'containerSize','containerCount','sellRemark','buyRemark','profitShare'];
+
+function $(id){ return document.getElementById(id); }
+
+document.getElementById('parseBtn').addEventListener('click', () => {
+  const dnText = $('dnText').value;
+  const hblText = $('hblText').value;
+  if(!dnText.trim() && !hblText.trim()){
+    $('parseStatus').textContent = '붙여넣은 텍스트가 없습니다.';
+    $('parseStatus').className = 'status-msg warn';
+    return;
+  }
+  const dn = parseDN(dnText);
+  const hbl = parseHBL(hblText);
+
+  $('partnerCode').value = dn.partnerCode || '';
+  $('pol').value = dn.pol || '';
+  $('podDischarge').value = dn.podDischarge || '';
+  // LINE 코드는 실제 선사가 발행하는 Master B/L 번호 접두를 기준으로 추정한다(House B/L은
+  // 포워더 자체 번호 체계라 접두가 선사 코드와 다를 수 있음). Master No가 없을 때만 House No로 대체.
+  $('lineCode').value = (dn.masterNo||dn.houseNo||'').match(/^[A-Za-z]+/) ? (dn.masterNo||dn.houseNo).match(/^[A-Za-z]+/)[0].slice(0,4).toUpperCase() : '';
+  $('etd').value = dn.etd || '';
+  $('eta').value = dn.eta || '';
+  $('vessel').value = dn.vessel || '';
+  $('voyage').value = dn.voyage || '';
+  $('masterNo').value = dn.masterNo || '';
+  $('houseNo').value = dn.houseNo || '';
+  $('shipperName').value = hbl.shipperNameFull || dn.shipperName || '';
+  $('consigneeShort').value = stripConsigneeSuffix(findFullNameInHBL(hblText, dn.consignee || ''));
+  $('ctQty').value = dn.ctQty || '';
+  $('ctUnit').value = dn.ctUnit || '';
+  $('weight').value = hbl.weight !== undefined ? hbl.weight : '';
+  $('cbm').value = hbl.cbm !== undefined ? hbl.cbm : '';
+  $('pc').value = hbl.pc || 'C';
+  const cont = parseContainerField(dn.container);
+  $('containerSize').value = cont.size;
+  $('containerCount').value = cont.count;
+  $('sellRemark').value = dn.sellRemark || '';
+  $('buyRemark').value = dn.buyRemark || '';
+
+  // STKIDL 몫은 KURIBA COMMISSION의 절반으로 자동 계산한다(관례상 통용되는 배분 규칙).
+  // 나머지 파트너(STKIDLS 등)는 DN 발행 시 별도로 전달되는 수기 입력값이라 자동화 대상이 아니다.
+  let profitLines = [];
+  if(dn.commission){
+    const kuribaVal = parseFloat(dn.commission);
+    profitLines.push('KURIBA : $' + dn.commission);
+    if(!isNaN(kuribaVal)){
+      // (v/2).toFixed(2)는 부동소수점 오차로 119.05/2 같은 값이 59.52로 잘못 반올림될 수 있어
+      // 센트 단위 정수 반올림으로 계산한다.
+      const half = (Math.round(kuribaVal * 50) / 100).toFixed(2);
+      profitLines.push('STKIDL : $' + half);
+    }
+  }
+  $('profitShare').value = '<PROFIT SHARE>\n' + profitLines.join('\n');
+
+  $('parseStatus').textContent = '자동 인식 완료 — 아래 내용을 꼭 확인해주세요 (특히 LINE 코드, Place of Receipt).';
+  $('parseStatus').className = 'status-msg';
+  updatePreview();
+});
+
+/* ---------- Preview ---------- */
+
+function updatePreview(){
+  const v = id => ($(id) && $(id).value) ? $(id).value : '';
+  const partner = v('partnerCode') ? '*' + v('partnerCode').toUpperCase() : '';
+  const pol = v('pol').toUpperCase();
+  const por = v('porReceipt').toUpperCase();
+  const polCell = por ? pol + '\n(' + por + ')' : pol;
+  const line = v('lineCode').toUpperCase();
+  const vesselVoyage = [v('vessel').toUpperCase(), v('voyage').toUpperCase()].filter(Boolean).join(' / ');
+  const pod = v('podDischarge').toUpperCase();
+  const mbl = wrapBLNo(v('masterNo'));
+  const hbl = wrapBLNo(v('houseNo'));
+  const shipper = wrapShipper(v('shipperName'));
+  const consignee = v('consigneeShort').toUpperCase();
+  const ct = [v('ctQty'), v('ctUnit').toUpperCase()].filter(Boolean).join('\n');
+  const weight = v('weight');
+  const cbm = v('cbm');
+  const pc = v('pc') || 'C';
+  const container = [v('containerSize').toUpperCase(), v('containerCount')].filter(Boolean).join(' X ');
+
+  const rows = [
+    [{t:'title', c:12, text:'T/S BOOKING PROSPECT'}],
+    [{c:2,text:partner},{c:8,text:''},{c:2,text:'@'}],
+    [{hdr:1,text:'POL'},{hdr:1,text:'LINE'},{hdr:1,text:'ETD',c:1},{hdr:1,text:'ETA',c:1},{hdr:1,text:'VESSEL & VOYAGE',c:5},{hdr:1,text:'DISCHARGE PORT',c:2},{hdr:1,text:'REMARK'}],
+    [{text:polCell,big:1},{text:line,big:1},{text:v('etd'),c:1},{text:v('eta'),c:1},{text:vesselVoyage,c:5},{text:pod,c:2,big:1},{text:'',rowspan:2}],
+    [{hdr:1,text:'M B/L NO'},{hdr:1,text:'H B/L NO'},{hdr:1,text:'SHIPPER',c:3},{hdr:1,text:'CONSIGNEE'},{hdr:1,text:'C/T'},{hdr:1,text:'WEIGHT'},{hdr:1,text:'CBM'},{hdr:1,text:'P/C'},{hdr:1,text:'CONTAINER & SEAL'}],
+    [{text:mbl},{text:hbl},{text:shipper,c:3},{text:consignee},{text:ct},{text:weight},{text:cbm},{text:pc},{text:container}],
+    [{remark:1,text:v('sellRemark'),c:4,label:'SELL'},{remark:1,text:v('buyRemark'),c:4,label:'BUY'},{remark:1,text:v('profitShare'),c:1}]
+  ];
+
+  const table = $('previewTable');
+  table.innerHTML = '';
+  rows.forEach(row=>{
+    const tr = document.createElement('tr');
+    row.forEach(cell=>{
+      const td = document.createElement('td');
+      if(cell.c) td.colSpan = cell.c;
+      let cls = [];
+      if(cell.hdr) cls.push('hdr');
+      if(cell.title) cls.push('title');
+      if(cell.big) cls.push('big');
+      if(cell.remark) cls.push('remark');
+      td.className = cls.join(' ');
+      td.textContent = (cell.label ? cell.label + '\n' : '') + (cell.text || '');
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+}
+
+ids.forEach(id=>{
+  const el = $(id);
+  if(el) el.addEventListener('input', updatePreview);
+});
+updatePreview();
+
+/* ---------- Generate ----------
+   SheetJS(xlsx.full.min.js) 무료 버전은 워크북을 다시 쓸 때 열 너비, 테두리/폰트 등 스타일
+   대부분과 페이지 방향까지 유실한다(styles.xml이 22KB→2KB로 줄고 landscape가 portrait로
+   바뀌는 것을 실측 확인). 그래서 워크북 객체 모델을 거치지 않고, 템플릿 zip 안의
+   xl/worksheets/sheet1.xml 텍스트에서 대상 셀의 <v>/<is> 내용만 문자열 치환으로 갈아끼운다.
+   styles.xml, <cols>, mergeCells, pageSetup 등 나머지 파일은 원본 바이트 그대로 유지된다. */
+
+function b64ToArrayBuffer(b64){
+  const binary = atob(b64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for(let i=0;i<len;i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function escapeXmlText(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Windows 1900 날짜 체계 기준 엑셀 시리얼 번호(SheetJS의 date_to_serial과 동일한 관례).
+function excelDateSerial(y, m, d){
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000);
+}
+
+// sheetXml 안의 <c r="ADDR" .../> 또는 <c r="ADDR" ...>...</c> 하나를 찾아 값만 교체한다.
+// 기존 s="..." 스타일 속성은 그대로 두고 t="..." 타입 속성만 새 값에 맞게 다시 쓴다.
+function setSheetCellValue(sheetXml, addr, value, kind){
+  const re = new RegExp('<c r="' + addr + '"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)');
+  const m = sheetXml.match(re);
+  if(!m) throw new Error('템플릿에서 셀 ' + addr + '를 찾을 수 없습니다.');
+  const attrs = m[1].replace(/\st="[^"]*"/, '');
+  let newTag;
+  if(kind === 'n'){
+    newTag = '<c r="' + addr + '"' + attrs + '><v>' + value + '</v></c>';
+  } else {
+    newTag = '<c r="' + addr + '"' + attrs + ' t="inlineStr"><is><t xml:space="preserve">' + escapeXmlText(value) + '</t></is></c>';
+  }
+  return sheetXml.slice(0, m.index) + newTag + sheetXml.slice(m.index + m[0].length);
+}
+
+document.getElementById('genBtn').addEventListener('click', async () => {
+  try{
+    const v = id => ($(id) && $(id).value) ? $(id).value : '';
+    const houseNo = v('houseNo').trim();
+    const masterNo = v('masterNo').trim();
+    if(!houseNo && !masterNo){
+      $('genStatus').textContent = 'House/Master B/L No가 비어있습니다.';
+      $('genStatus').className = 'status-msg warn';
+      return;
+    }
+
+    const zip = await JSZip.loadAsync(b64ToArrayBuffer(TEMPLATE_B64));
+    const sheetPath = 'xl/worksheets/sheet1.xml';
+    let sheetXml = await zip.file(sheetPath).async('string');
+
+    const cellEdits = [];
+    const addStr = (addr, value) => cellEdits.push([addr, value, 's']);
+    const addNum = (addr, value) => cellEdits.push([addr, value, 'n']);
+
+    const partnerCode = v('partnerCode').toUpperCase();
+    addStr('A2', partnerCode ? '*' + partnerCode : '');
+
+    const pol = v('pol').toUpperCase();
+    const por = v('porReceipt').toUpperCase();
+    addStr('A4', por ? pol + '\n(' + por + ')' : pol);
+
+    addStr('B4', v('lineCode').toUpperCase());
+
+    const etd = v('etd');
+    if(etd){
+      const [y, m, d] = etd.split('-').map(Number);
+      addNum('D4', excelDateSerial(y, m, d));
+    }
+    const eta = v('eta');
+    if(eta){
+      const [y, m, d] = eta.split('-').map(Number);
+      addNum('E4', excelDateSerial(y, m, d));
+    }
+
+    const vesselVoyage = [v('vessel').toUpperCase(), v('voyage').toUpperCase()].filter(Boolean).join(' / ');
+    addStr('F4', vesselVoyage);
+    addStr('K4', v('podDischarge').toUpperCase());
+
+    addStr('A7', wrapBLNo(masterNo));
+    addStr('B7', wrapBLNo(houseNo));
+    addStr('C7', wrapShipper(v('shipperName')));
+    addStr('F7', v('consigneeShort').toUpperCase());
+    addStr('G7', [v('ctQty'), v('ctUnit').toUpperCase()].filter(Boolean).join('\n'));
+
+    if(v('weight') !== '') addNum('H7', Number(v('weight')));
+    if(v('cbm') !== '') addNum('I7', Number(v('cbm')));
+    addStr('J7', v('pc') || 'C');
+    addStr('L7', [v('containerSize').toUpperCase(), v('containerCount')].filter(Boolean).join(' X '));
+
+    addStr('F9', v('sellRemark'));
+    addStr('H9', v('buyRemark'));
+    addStr('K9', v('profitShare'));
+
+    cellEdits.forEach(([addr, value, kind]) => {
+      sheetXml = setSheetCellValue(sheetXml, addr, value, kind);
+    });
+    zip.file(sheetPath, sheetXml);
+
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const consigneeForName = (v('consigneeShort')||'BOOKING').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const filename = (consigneeForName || 'BOOKING') + '_' + (houseNo || masterNo) + '.xlsx';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    $('genStatus').textContent = filename + ' 다운로드 완료';
+    $('genStatus').className = 'status-msg';
+  }catch(err){
+    console.error(err);
+    $('genStatus').textContent = '오류 발생: ' + err.message;
+    $('genStatus').className = 'status-msg warn';
+  }
+});
+</script>
+</body>
+</html>

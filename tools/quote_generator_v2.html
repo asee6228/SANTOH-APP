@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>LCL 해상수출 견적서 자동생성기 (인천/부산-하이퐁)</title>
+<style>
+  :root{
+    --navy:#1f3864; --line:#c9c9c9; --bg:#f4f6f9; --accent:#2e6da4; --yellow:#fff2cc;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:"Malgun Gothic","맑은 고딕",Arial,sans-serif;background:var(--bg);margin:0;padding:24px;color:#222;}
+  h1{font-size:20px;margin:0 0 4px;color:var(--navy);}
+  .sub{color:#666;font-size:13px;margin-bottom:20px;}
+  .layout{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 20px;}
+  .form-panel{flex:0 0 420px;}
+  .preview-panel{flex:1 1 640px;min-width:640px;}
+  fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 14px;padding:10px 12px 14px;}
+  legend{font-weight:bold;color:var(--navy);font-size:13px;padding:0 6px;}
+  label{display:block;font-size:12.5px;margin:8px 0 3px;color:#333;}
+  label.req::after{content:" *";color:#c0392b;}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:4px;font-size:13px;font-family:inherit;
+  }
+  textarea{resize:vertical;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .rate-row{display:grid;grid-template-columns:1fr 90px 60px;gap:6px;align-items:center;margin:4px 0;font-size:12.5px;}
+  .rate-row span.unit{color:#777;font-size:11.5px;}
+  .fxbox{background:var(--yellow);border:1px solid #e0c46c;border-radius:6px;padding:10px 12px;margin-bottom:14px;}
+  .fxbox label{color:#7a5b00;font-weight:bold;}
+  button{cursor:pointer;border:none;border-radius:5px;padding:10px 16px;font-size:14px;font-weight:bold;}
+  .btn-primary{background:var(--accent);color:#fff;width:100%;margin-top:6px;}
+  .btn-primary:hover{background:#245685;}
+  .btn-download{background:#1e7e34;color:#fff;width:100%;margin-top:10px;}
+  .btn-download:hover{background:#166028;}
+  .btn-download:disabled{background:#9db8a4;cursor:not-allowed;}
+  .hint{font-size:11.5px;color:#888;margin-top:2px;}
+  .checkline{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:12.5px;}
+  .checkline input{width:auto;}
+
+  /* ---- Quotation preview table (matches SANTOH INC. reference template) ---- */
+  #quoteWrap{overflow-x:auto;}
+  table.quote{border-collapse:collapse;width:100%;font-size:14px;min-width:680px;font-family:"Malgun Gothic","맑은 고딕",sans-serif;}
+  table.quote td, table.quote th{padding:6px 8px;}
+  table.quote td.plain{border:none;}
+  table.quote td.hdrlabel{border:none;border-bottom:1px solid #999;font-weight:normal;width:13%;white-space:nowrap;}
+  table.quote td.hdrval{border:none;border-bottom:1px solid #999;width:37%;}
+  .company{font-size:30px;font-weight:bold;text-align:center;letter-spacing:1px;}
+  .addr{font-size:12px;text-align:center;color:#444;}
+  .doctitle{font-size:24px;font-weight:bold;text-align:center;border-bottom:2px solid #333;letter-spacing:3px;padding-bottom:8px;}
+  .grpTh{background:#dbe5f1;font-weight:bold;text-align:center;border:1px solid #999;}
+  .center{text-align:center;}
+  .right{text-align:right;}
+  .bodycell{border:1px solid #999;}
+  .catcell{border:1px solid #999;font-weight:bold;text-align:center;vertical-align:middle;}
+  .subtotalRow td{background:#dbe5f1;font-weight:bold;border:1px solid #999;}
+  .grandRow td{background:#fce4d6;font-weight:bold;font-size:15px;border:1px solid #999;}
+  .noteRow td{font-size:11.5px;color:#555;border:none;}
+  .atcost{color:#888;font-style:italic;}
+
+  @media print{
+    .form-panel,.btn-download,.btn-primary,.no-print{display:none !important;}
+    body{background:#fff;padding:0;}
+    .preview-panel{border:none;min-width:0;}
+  }
+</style>
+</head>
+<body>
+
+<h1>LCL 해상수출 견적서 자동생성기</h1>
+<div class="sub">인천 / 부산 → 하이퐁(Haiphong) &nbsp;|&nbsp; C-Term (CFR·CIF) &nbsp;|&nbsp; SANTOH INC.</div>
+
+<div class="layout">
+  <!-- ================= FORM ================= -->
+  <div class="panel form-panel no-print">
+
+    <div class="fxbox">
+      <label class="req">적용 환율 (USD → KRW, 의뢰 시 매번 입력)</label>
+      <input type="number" id="fxRate" placeholder="예: 1390" step="0.01" min="0">
+      <div class="hint">견적 발행 시점의 환율을 입력하세요. 이 값으로 외화비용이 원화로 환산됩니다.</div>
+    </div>
+
+    <fieldset>
+      <legend>기본 정보</legend>
+      <div class="row2">
+        <div>
+          <label>견적일자</label>
+          <input type="date" id="quoteDate">
+        </div>
+        <div>
+          <label>출발항</label>
+          <select id="pol">
+            <option value="Incheon">인천 (Incheon)</option>
+            <option value="Busan">부산 (Busan)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>인도조건 (Incoterms)</label>
+          <select id="incoterm">
+            <option value="CFR">CFR</option>
+            <option value="CIF">CIF</option>
+          </select>
+        </div>
+        <div>
+          <label>도착항</label>
+          <input type="text" value="하이퐁 (Haiphong)" disabled>
+        </div>
+      </div>
+      <label class="req">화주 이름 (수신업체)</label>
+      <input type="text" id="shipperName" placeholder="예: OOO물류">
+      <label class="req">담당자 (수신담당)</label>
+      <input type="text" id="shipperContact" placeholder="예: 홍길동 과장님">
+      <label>선적품목</label>
+      <input type="text" id="cargo" placeholder="예: 비위험물 기준">
+    </fieldset>
+
+    <fieldset>
+      <legend>화물 정보</legend>
+      <div class="row2">
+        <div>
+          <label class="req">CBM</label>
+          <input type="number" id="cbm" step="0.001" min="0" placeholder="예: 4.719">
+        </div>
+        <div>
+          <label class="req">중량 (KG)</label>
+          <input type="number" id="weight" step="0.1" min="0" placeholder="예: 2040">
+        </div>
+      </div>
+      <div class="checkline">
+        <input type="checkbox" id="minCbm" checked>
+        <label style="margin:0;">최소 청구기준 1CBM 적용 (R.T = MAX(CBM, 중량/1000, 1))</label>
+      </div>
+      <label>B/L(HBL) 건수</label>
+      <input type="number" id="hblCount" value="1" min="1" step="1">
+    </fieldset>
+
+    <fieldset id="cifBox">
+      <legend>보험 (CIF 선택 시)</legend>
+      <div class="row2">
+        <div>
+          <label>송장가격 Invoice Value (USD)</label>
+          <input type="number" id="invValue" step="0.01" min="0" placeholder="선택 입력">
+        </div>
+        <div>
+          <label>보험요율 (%)</label>
+          <input type="number" id="insRate" step="0.001" min="0" value="0.05">
+        </div>
+      </div>
+      <div class="hint">보험료 참고치 = 송장가격 × 110% × 요율. 실제 청구는 별도 실비 정산됩니다.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>단가표 (필요 시 수정 가능)</legend>
+      <div class="rate-row"><b>항목</b><b>단가</b><b>단위</b></div>
+      <div class="rate-row"><label style="margin:0;">Ocean Freight</label><input type="number" id="r_of" value="10" step="0.01"><span class="unit">USD/CBM</span></div>
+      <div class="rate-row"><label style="margin:0;">Low Sulphur Surcharge</label><input type="number" id="r_lss" value="8" step="0.01"><span class="unit">USD/CBM</span></div>
+      <div class="rate-row"><label style="margin:0;">EFS FEE</label><input type="number" id="r_efs" value="0" step="0.01"><span class="unit">USD/CBM</span></div>
+      <div class="rate-row"><label style="margin:0;">Peak Season Surcharge</label><input type="number" id="r_pss" value="0" step="0.01"><span class="unit">USD/CBM</span></div>
+      <div class="rate-row"><label style="margin:0;">Terminal Handling Charge</label><input type="number" id="r_thc" value="6500" step="1"><span class="unit">KRW/CBM</span></div>
+      <div class="rate-row"><label style="margin:0;">CFS Charge</label><input type="number" id="r_cfs" value="6500" step="1"><span class="unit">KRW/CBM</span></div>
+      <div class="rate-row"><label style="margin:0;">Document Fee</label><input type="number" id="r_doc" value="40000" step="1"><span class="unit">KRW/HBL</span></div>
+      <div class="rate-row"><label style="margin:0;">Drayage Charge</label><input type="number" id="r_dray" value="5000" step="1"><span class="unit">KRW/CBM</span></div>
+      <div class="rate-row"><label style="margin:0;">Wharfage</label><input type="number" id="r_wharf" value="192" step="0.1"><span class="unit">KRW/CBM</span></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>실비 항목 (At Cost, 견적 총계에서 별도 – 필요 시 입력)</legend>
+      <div class="rate-row"><label style="margin:0;">Customs Clearance Fee</label><input type="number" id="a_customs" placeholder="0"><span class="unit">KRW</span></div>
+      <div class="rate-row"><label style="margin:0;">Insurance Charge (실비 확정액)</label><input type="number" id="a_insurance" placeholder="0"><span class="unit">KRW</span></div>
+      <div class="rate-row"><label style="margin:0;">Trucking Charge (내륙운송)</label><input type="number" id="a_trucking" placeholder="0"><span class="unit">KRW</span></div>
+      <div class="hint">비워두면 "At Cost"로 표시되며 견적 총계 계산에는 포함되지 않습니다. (Customs/Insurance는 원칙적으로 실비 별도 청구)</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>발행 담당자 (SANTOH INC.)</legend>
+      <select id="staffPreset" onchange="applyStaffPreset()">
+        <option value="ym">조영민 (070-4348-0555)</option>
+        <option value="nd">허남도 (070-4348-0807)</option>
+        <option value="custom">직접입력</option>
+      </select>
+      <div class="row2" style="margin-top:8px;">
+        <div><label>담당</label><input type="text" id="staffName" value="조영민"></div>
+        <div><label>직통</label><input type="text" id="staffMobile" value="070-4348-0555"></div>
+      </div>
+      <label>메일</label>
+      <input type="text" id="staffEmail" value="YMCHO@SANTOH.KR">
+    </fieldset>
+
+    <button class="btn-primary" onclick="renderQuote()">견적서 미리보기 생성 ▶</button>
+  </div>
+
+  <!-- ================= PREVIEW ================= -->
+  <div class="panel preview-panel">
+    <div id="quoteWrap">
+      <p style="color:#888;">왼쪽에 정보를 입력하고 <b>[견적서 미리보기 생성]</b>을 누르면 이곳에 견적서가 표시됩니다.</p>
+    </div>
+    <button class="btn-download no-print" id="dlBtn" onclick="downloadXls()" disabled>엑셀 다운로드 (.xls)</button>
+  </div>
+</div>
+
+<script>
+const FORWARDER = {
+  name: "SANTOH INC.",
+  addr: "3RD FLOOR SANTOH BLDG #203-57, DONGKYO-DONG, MAPO-GU, SEOUL, KOREA",
+  tel: "(02)-3142-7233",
+  fax: "(02)-3142-6401"
+};
+const STAFF_PRESETS = {
+  ym:{name:"조영민", mobile:"070-4348-0555", email:"YMCHO@SANTOH.KR"},
+  nd:{name:"허남도", mobile:"070-4348-0807", email:"NDHEO@SANTOH.KR"}
+};
+
+document.getElementById('quoteDate').value = new Date().toISOString().slice(0,10);
+
+function applyStaffPreset(){
+  const v = document.getElementById('staffPreset').value;
+  if(v==='custom') return;
+  const p = STAFF_PRESETS[v];
+  document.getElementById('staffName').value = p.name;
+  document.getElementById('staffMobile').value = p.mobile;
+  document.getElementById('staffEmail').value = p.email;
+}
+
+function fmtKRW(n){ return '₩' + Math.round(n).toLocaleString('ko-KR'); }
+function fmtUSD(n){ return 'USD ' + n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+let lastQuote = null;
+
+function renderQuote(){
+  const shipperName = document.getElementById('shipperName').value.trim();
+  const shipperContact = document.getElementById('shipperContact').value.trim();
+  const fx = parseFloat(document.getElementById('fxRate').value);
+  const cbm = parseFloat(document.getElementById('cbm').value);
+  const weight = parseFloat(document.getElementById('weight').value);
+
+  if(!shipperName || !shipperContact){
+    alert('화주 이름과 담당자를 입력해 주세요.');
+    return;
+  }
+  if(!fx || fx<=0){
+    alert('환율을 입력해 주세요. (매 의뢰 시 입력 필수)');
+    return;
+  }
+  if(!(cbm>0) || !(weight>0)){
+    alert('CBM과 중량을 입력해 주세요.');
+    return;
+  }
+
+  const pol = document.getElementById('pol').value === 'Incheon' ? 'Incheon' : 'Busan';
+  const incoterm = document.getElementById('incoterm').value;
+  const cargo = document.getElementById('cargo').value.trim() || '비위험물 기준';
+  const hbl = parseInt(document.getElementById('hblCount').value) || 1;
+  const useMin = document.getElementById('minCbm').checked;
+
+  let rt = Math.max(cbm, weight/1000);
+  if(useMin) rt = Math.max(rt, 1);
+
+  const rOF = parseFloat(document.getElementById('r_of').value)||0;
+  const rLSS = parseFloat(document.getElementById('r_lss').value)||0;
+  const rEFS = parseFloat(document.getElementById('r_efs').value)||0;
+  const rPSS = parseFloat(document.getElementById('r_pss').value)||0;
+  const rTHC = parseFloat(document.getElementById('r_thc').value)||0;
+  const rCFS = parseFloat(document.getElementById('r_cfs').value)||0;
+  const rDOC = parseFloat(document.getElementById('r_doc').value)||0;
+  const rDRAY = parseFloat(document.getElementById('r_dray').value)||0;
+  const rWHARF = parseFloat(document.getElementById('r_wharf').value)||0;
+
+  const amtOF = rOF*rt, amtLSS = rLSS*rt, amtEFS = rEFS*rt, amtPSS = rPSS*rt;
+  const amtTHC = rTHC*rt, amtCFS = rCFS*rt, amtDOC = rDOC*hbl, amtDRAY = rDRAY*rt, amtWHARF = rWHARF*rt;
+
+  const usdSubtotal = amtOF + amtLSS + amtEFS + amtPSS;
+  const krwSubtotal = amtTHC + amtCFS + amtDOC + amtDRAY + amtWHARF;
+  const grandTotal = usdSubtotal*fx + krwSubtotal;
+
+  // At-cost items (reference only, excluded from totals)
+  const customsInput = parseFloat(document.getElementById('a_customs').value);
+  const truckingInput = parseFloat(document.getElementById('a_trucking').value);
+  let insuranceInput = parseFloat(document.getElementById('a_insurance').value);
+  const invValue = parseFloat(document.getElementById('invValue').value);
+  const insRate = parseFloat(document.getElementById('insRate').value);
+  let insuranceRef = null;
+  if(incoterm==='CIF'){
+    if(!isNaN(insuranceInput)){ insuranceRef = insuranceInput; }
+    else if(invValue>0 && insRate>=0){ insuranceRef = invValue*1.1*(insRate/100)*fx; }
+  }
+
+  const staffName = document.getElementById('staffName').value;
+  const staffMobile = document.getElementById('staffMobile').value;
+  const staffEmail = document.getElementById('staffEmail').value;
+  const quoteDate = document.getElementById('quoteDate').value;
+
+  const shipTerm = `${incoterm} Haiphong / LCL Shipment`;
+  const shipRoute = `${pol}-Haiphong`;
+
+  const items = [];
+  items.push(['Ocean Freight', rt, fmtUSD(rOF), fmtUSD(amtOF), 'Per CBM']);
+  items.push(['Low Sulphur Surcharge', rt, fmtUSD(rLSS), fmtUSD(amtLSS), 'Per CBM']);
+  if(rEFS>0) items.push(['EFS FEE', rt, fmtUSD(rEFS), fmtUSD(amtEFS), 'Per CBM']);
+  if(rPSS>0) items.push(['Peak Season Surcharge', rt, fmtUSD(rPSS), fmtUSD(amtPSS), 'Per CBM']);
+  items.push(['Terminal Handling Charge', rt, fmtKRW(rTHC), fmtKRW(amtTHC), 'Per CBM']);
+  items.push(['CFS Charge', rt, fmtKRW(rCFS), fmtKRW(amtCFS), 'Per CBM']);
+  items.push(['Document Fee', hbl, fmtKRW(rDOC), fmtKRW(amtDOC), 'Per HBL']);
+  items.push(['Drayage Charge', rt, fmtKRW(rDRAY), fmtKRW(amtDRAY), 'Per CBM']);
+  items.push(['Wharfage', rt, fmtKRW(rWHARF), fmtKRW(amtWHARF), 'Per CBM']);
+  items.push(['Customs Clearance Fee', '-', '<span class="atcost">At cost</span>', isNaN(customsInput)?'<span class="atcost">At cost</span>':fmtKRW(customsInput), '*Min USD 15']);
+  if(incoterm==='CIF'){
+    items.push(['Insurance Charge', '-', '<span class="atcost">At cost</span>', insuranceRef===null?'<span class="atcost">At cost</span>':fmtKRW(insuranceRef), '*Min USD 15, 참고치']);
+  } else {
+    items.push(['Insurance Charge', '-', '<span class="atcost">N/A (매수인 부보)</span>', '-', 'CFR 조건']);
+  }
+  items.push(['Trucking Charge', '-', '<span class="atcost">At cost</span>', isNaN(truckingInput)?'<span class="atcost">At cost</span>':fmtKRW(truckingInput), '필요 시']);
+
+  const rows = items.map((it,i) => row2(it[0], it[1], it[2], it[3], it[4], i===0 ? items.length : 0));
+
+  const html = `
+  <table class="quote">
+    <tr><td colspan="6" class="company">${FORWARDER.name}</td></tr>
+    <tr><td colspan="6" class="addr">${FORWARDER.addr}</td></tr>
+    <tr><td colspan="6" style="height:6px;border:none;"></td></tr>
+    <tr><td colspan="6" class="doctitle">견 적 서 (ESTIMATION) BY SEA</td></tr>
+    <tr>
+      <td class="hdrlabel">견 적 일 자</td><td class="hdrval">${quoteDate}</td>
+      <td class="hdrlabel">전화</td><td class="hdrval" colspan="2">${FORWARDER.tel}</td>
+    </tr>
+    <tr>
+      <td class="hdrlabel">수 신 업 체</td><td class="hdrval">${escapeHtml(shipperName)}</td>
+      <td class="hdrlabel">팩스</td><td class="hdrval" colspan="2">${FORWARDER.fax}</td>
+    </tr>
+    <tr>
+      <td class="hdrlabel">수 신 담 당</td><td class="hdrval">${escapeHtml(shipperContact)}</td>
+      <td class="hdrlabel">메일</td><td class="hdrval" colspan="2">${staffEmail}</td>
+    </tr>
+    <tr>
+      <td class="hdrlabel">선 적 품 목</td><td class="hdrval">${escapeHtml(cargo)}</td>
+      <td class="hdrlabel">담당</td><td class="hdrval" colspan="2">${staffName}</td>
+    </tr>
+    <tr>
+      <td class="hdrlabel">선 적 구 간</td><td class="hdrval">${shipRoute}</td>
+      <td class="hdrlabel">직통</td><td class="hdrval" colspan="2">${staffMobile}</td>
+    </tr>
+    <tr>
+      <td class="hdrlabel">선 적 조 건</td><td class="hdrval" colspan="4">${shipTerm} / CBM ${cbm} / ${weight}KG / 청구기준(R.T) ${rt.toFixed(3)}</td>
+    </tr>
+    <tr>
+      <th class="grpTh" rowspan="2">구분</th><th class="grpTh" rowspan="2">항  목</th><th class="grpTh" colspan="3">부대운임</th><th class="grpTh" rowspan="2">비 고</th>
+    </tr>
+    <tr>
+      <th class="grpTh">수 량</th><th class="grpTh">단 가</th><th class="grpTh">금 액</th>
+    </tr>
+    ${rows.join('\n')}
+    <tr class="subtotalRow"><td colspan="2" class="right">비용합계 (외화)</td><td colspan="2">USD</td><td>${fmtUSD(usdSubtotal)}</td><td></td></tr>
+    <tr class="subtotalRow"><td colspan="2" class="right">비용합계 (원화)</td><td colspan="2">KRW</td><td>${fmtKRW(krwSubtotal)}</td><td></td></tr>
+    <tr class="grandRow"><td colspan="2" class="right">비용총계 (원화)</td><td colspan="2">환율 ${fx.toLocaleString('ko-KR')}</td><td colspan="2">${fmtKRW(grandTotal)}</td></tr>
+    <tr class="noteRow"><td colspan="6">* 상기 견적은 화물의 밸류 및 기타 현지 사정에 의하여 변경될 수 있습니다.</td></tr>
+    <tr class="noteRow"><td colspan="6">* 상기 견적서 내에 없는 비용(실비 항목 포함)은 실비 청구됨을 알려드립니다.</td></tr>
+    <tr class="noteRow"><td colspan="6">* 최소 청구기준: 1CBM. R.T = MAX(CBM, 중량(KG)/1000${useMin?', 1':''})</td></tr>
+  </table>`;
+
+  document.getElementById('quoteWrap').innerHTML = html;
+  document.getElementById('dlBtn').disabled = false;
+
+  lastQuote = {shipperName, quoteDate, html};
+}
+
+function row2(item, qty, unit, amount, note, rowspan){
+  const q = (typeof qty==='number') ? qty.toFixed(3) : qty;
+  const catCell = rowspan>0 ? `<td class="catcell" rowspan="${rowspan}">한국비용</td>` : '';
+  return `<tr>${catCell}<td class="bodycell">${item}</td><td class="bodycell center">${q}</td><td class="bodycell right">${unit}</td><td class="bodycell right">${amount}</td><td class="bodycell">${note}</td></tr>`;
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function downloadXls(){
+  if(!lastQuote) return;
+  const tableHtml = document.querySelector('#quoteWrap table.quote').outerHTML;
+  const xlsHeader = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8">
+<!--[if gte mso 9]><xml>
+<x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+<x:Name>견적서</x:Name>
+<x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook>
+</xml><![endif]-->
+<style>
+table{border-collapse:collapse;font-family:'맑은 고딕',Arial;font-size:11pt;}
+td,th{padding:4px 6px;}
+td.plain{border:none;}
+.company{font-size:22pt;font-weight:bold;text-align:center;}
+.addr{font-size:9pt;text-align:center;}
+.doctitle{font-size:18pt;font-weight:bold;text-align:center;border-bottom:2px solid #333333;}
+.hdrlabel{border:none;border-bottom:1px solid #999999;font-weight:normal;}
+.hdrval{border:none;border-bottom:1px solid #999999;}
+.grpTh{background:#dbe5f1;font-weight:bold;text-align:center;border:1px solid #999999;}
+.bodycell{border:1px solid #999999;}
+.catcell{border:1px solid #999999;font-weight:bold;text-align:center;vertical-align:middle;}
+.subtotalRow td{background:#dbe5f1;font-weight:bold;border:1px solid #999999;}
+.grandRow td{background:#fce4d6;font-weight:bold;font-size:13pt;border:1px solid #999999;}
+.noteRow td{font-size:9pt;color:#555555;border:none;}
+.center{text-align:center;}
+.right{text-align:right;}
+.atcost{color:#888888;font-style:italic;}
+</style>
+</head>
+<body>${tableHtml}</body></html>`;
+
+  const blob = new Blob(['﻿', xlsHeader], {type:'application/vnd.ms-excel'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeName = lastQuote.shipperName.replace(/[\\/:*?"<>|]/g,'_');
+  a.href = url;
+  a.download = `견적서_${safeName}_${lastQuote.quoteDate}.xls`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('incoterm').addEventListener('change', function(){
+  document.getElementById('cifBox').style.display = this.value==='CIF' ? '' : 'none';
+});
+</script>
+</body>
+</html>

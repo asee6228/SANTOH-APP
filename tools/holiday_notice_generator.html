@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>SANTOH Holiday Notice Generator</title>
+<style>
+  :root{
+    --navy:#1b3a5c;
+    --navy-dark:#12283f;
+    --steel:#5b7a99;
+    --paper:#f7f5f0;
+    --ink:#1f2a33;
+    --muted:#6b7580;
+    --line:#d8dcdd;
+    --accent:#c9752f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',Helvetica,Arial,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px;}
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:2px solid var(--navy);
+    padding-bottom:14px;margin-bottom:24px;
+  }
+  header h1{
+    font-size:20px;margin:0;color:var(--navy);letter-spacing:.02em;
+  }
+  header p{margin:4px 0 0;font-size:12.5px;color:var(--muted);}
+  .badge{
+    font-size:11px;color:var(--accent);border:1px solid var(--accent);
+    padding:3px 8px;border-radius:3px;letter-spacing:.05em;
+  }
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+  @media (max-width:860px){.grid{grid-template-columns:1fr;}}
+  .panel{
+    background:#fff;border:1px solid var(--line);border-radius:6px;
+    padding:20px 22px;
+  }
+  .panel h2{
+    font-size:13px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--navy);margin:0 0 16px;
+    border-bottom:1px solid var(--line);padding-bottom:8px;
+  }
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;}
+  input[type=text],input[type=date],input[type=number]{
+    width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:4px;
+    font-size:13.5px;font-family:inherit;color:var(--ink);background:#fff;
+  }
+  input:focus{outline:none;border-color:var(--steel);box-shadow:0 0 0 2px rgba(91,122,153,.15);}
+  .holiday-card{
+    border:1px solid var(--line);border-radius:5px;padding:14px 14px 10px;
+    margin-bottom:12px;background:#fbfaf7;position:relative;
+  }
+  .holiday-card .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+  .holiday-card .row:last-of-type{margin-bottom:0;}
+  .holiday-card .name-row{margin-bottom:10px;}
+  .auto-tag{
+    display:inline-block;font-size:10.5px;color:#0f6e56;background:#e1f5ee;
+    padding:1px 6px;border-radius:3px;margin-left:6px;
+  }
+  .remove-btn{
+    position:absolute;top:10px;right:10px;background:none;border:none;
+    color:var(--muted);font-size:16px;cursor:pointer;line-height:1;padding:2px 6px;
+  }
+  .remove-btn:hover{color:#a32d2d;}
+  .btn-row{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;}
+  button{
+    font-family:inherit;font-size:13px;padding:9px 16px;border-radius:4px;
+    border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;
+  }
+  button:hover{background:var(--navy);color:#fff;}
+  button.primary{background:var(--navy);color:#fff;}
+  button.primary:hover{background:var(--navy-dark);}
+  button.ghost{border-color:var(--line);color:var(--muted);}
+  button.ghost:hover{background:#f1eee7;color:var(--ink);border-color:var(--line);}
+  .preview{
+    background:#fff;border:1px solid var(--line);border-radius:6px;
+    padding:0;overflow:hidden;
+  }
+  .preview-head{
+    background:var(--navy);color:#fff;padding:10px 16px;
+    font-size:12px;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center;
+  }
+  .preview-body{padding:18px 20px;}
+  .subject-box{
+    display:flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:600;color:var(--navy);
+    padding:10px 12px;background:#eef3f7;border-radius:4px;margin-bottom:14px;
+  }
+  .subject-box span{flex:1;word-break:break-word;}
+  .mail-canvas{
+    background:#fff;border:1px solid var(--line);border-radius:4px;
+    padding:20px 16px;overflow-x:auto;
+  }
+  .mail-canvas-head{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:10px;
+  }
+  .mail-canvas-head span{font-size:11.5px;color:var(--muted);}
+  .copy-btn{
+    font-size:11.5px;padding:4px 10px;border-color:rgba(255,255,255,.5);color:#fff;background:transparent;
+    white-space:nowrap;
+  }
+  .copy-btn:hover{background:rgba(255,255,255,.15);color:#fff;}
+  .copy-btn-sm{
+    font-size:11px;padding:3px 9px;border-color:var(--line);color:var(--navy);
+  }
+  .empty-hint{color:var(--muted);font-size:12.5px;padding:24px 4px;text-align:center;}
+  .footnote{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>SANTOH KOREA INC — Holiday Notice Generator</h1>
+      <p>휴무 날짜만 입력하면 표준 양식으로 자동 완성됩니다</p>
+    </div>
+    <span class="badge">INTERNAL TOOL</span>
+  </header>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>휴일 정보 입력</h2>
+      <div id="holiday-list"></div>
+      <div class="btn-row">
+        <button id="add-holiday" type="button">+ 휴일 추가</button>
+      </div>
+      <div class="footnote">
+        휴무 시작일(CLOSED ON)에 날짜를 고르면 대한민국 법정공휴일(설날·추석 등 음력 공휴일, 대체공휴일 포함) 영문명이 자동으로 채워집니다.
+        현재 2026~2027년 데이터가 반영되어 있습니다. 선택한 날짜가 법정공휴일이 아니거나(선거일 등 임시공휴일 포함) 2026~2027년 범위 밖이면 이름을 직접 입력해 주세요.
+      </div>
+    </div>
+
+    <div class="preview">
+      <div class="preview-head">
+        <span>미리보기 (아웃룩 원본과 동일한 서식으로 복사됩니다)</span>
+      </div>
+      <div class="preview-body" id="preview-body">
+        <div class="empty-hint">휴일을 추가하면 메일 제목과 본문이 여기 표시됩니다.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 대한민국 법정공휴일 전체 목록 (대체공휴일 포함). 정부 관보 기준.
+const KR_HOLIDAYS = {
+  2026: {
+    "01-01": "NEW YEAR'S DAY",
+    "02-16": "LUNAR NEW YEAR HOLIDAY (SEOLLAL)",
+    "02-17": "LUNAR NEW YEAR HOLIDAY (SEOLLAL)",
+    "02-18": "LUNAR NEW YEAR HOLIDAY (SEOLLAL)",
+    "03-01": "INDEPENDENCE MOVEMENT DAY (SAMILJEOL)",
+    "03-02": "SUBSTITUTE HOLIDAY (SAMILJEOL)",
+    "05-01": "LABOR DAY",
+    "05-05": "CHILDREN'S DAY",
+    "05-24": "BUDDHA'S BIRTHDAY",
+    "05-25": "SUBSTITUTE HOLIDAY (BUDDHA'S BIRTHDAY)",
+    "06-03": "NATIONAL ELECTION DAY (LOCAL ELECTION)",
+    "06-06": "MEMORIAL DAY",
+    "07-17": "CONSTITUTION DAY",
+    "08-15": "LIBERATION DAY (GWANGBOKJEOL)",
+    "08-17": "SUBSTITUTE HOLIDAY (LIBERATION DAY)",
+    "09-24": "CHUSEOK HOLIDAY (KOREAN THANKSGIVING)",
+    "09-25": "CHUSEOK HOLIDAY (KOREAN THANKSGIVING)",
+    "09-26": "CHUSEOK HOLIDAY (KOREAN THANKSGIVING)",
+    "10-03": "NATIONAL FOUNDATION DAY (GAECHEONJEOL)",
+    "10-05": "SUBSTITUTE HOLIDAY (NATIONAL FOUNDATION DAY)",
+    "10-09": "HANGEUL DAY",
+    "12-25": "CHRISTMAS DAY"
+  },
+  2027: {
+    "01-01": "NEW YEAR'S DAY",
+    "02-06": "LUNAR NEW YEAR HOLIDAY (SEOLLAL)",
+    "02-07": "LUNAR NEW YEAR HOLIDAY (SEOLLAL)",
+    "02-08": "LUNAR NEW YEAR HOLIDAY (SEOLLAL)",
+    "02-09": "SUBSTITUTE HOLIDAY (SEOLLAL)",
+    "03-01": "INDEPENDENCE MOVEMENT DAY (SAMILJEOL)",
+    "05-01": "LABOR DAY",
+    "05-03": "SUBSTITUTE HOLIDAY (LABOR DAY)",
+    "05-05": "CHILDREN'S DAY",
+    "05-13": "BUDDHA'S BIRTHDAY",
+    "06-06": "MEMORIAL DAY",
+    "07-17": "CONSTITUTION DAY",
+    "07-19": "SUBSTITUTE HOLIDAY (CONSTITUTION DAY)",
+    "08-15": "LIBERATION DAY (GWANGBOKJEOL)",
+    "08-16": "SUBSTITUTE HOLIDAY (LIBERATION DAY)",
+    "09-14": "CHUSEOK HOLIDAY (KOREAN THANKSGIVING)",
+    "09-15": "CHUSEOK HOLIDAY (KOREAN THANKSGIVING)",
+    "09-16": "CHUSEOK HOLIDAY (KOREAN THANKSGIVING)",
+    "10-03": "NATIONAL FOUNDATION DAY (GAECHEONJEOL)",
+    "10-04": "SUBSTITUTE HOLIDAY (NATIONAL FOUNDATION DAY)",
+    "10-09": "HANGEUL DAY",
+    "10-11": "SUBSTITUTE HOLIDAY (HANGEUL DAY)",
+    "12-25": "CHRISTMAS DAY",
+    "12-27": "SUBSTITUTE HOLIDAY (CHRISTMAS DAY)"
+  }
+};
+
+const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+
+let holidays = [];
+let idSeq = 0;
+
+function ordinal(n){
+  const s=["TH","ST","ND","RD"], v=n%100;
+  return n + (s[(v-20)%10] || s[v] || s[0]);
+}
+
+function fmtDateForBody(dateStr){
+  if(!dateStr) return "";
+  const [y,m,d] = dateStr.split("-").map(Number);
+  const dd = String(d).padStart(2,"0");
+  return `${y}. ${dd}. ${MONTHS[m-1]}`;
+}
+
+function fmtDateForSubject(dateStr){
+  if(!dateStr) return "";
+  const [,m,d] = dateStr.split("-").map(Number);
+  return ordinal(d) + ". " + MONTHS[m-1];
+}
+
+function autoName(dateStr){
+  if(!dateStr) return null;
+  const year = Number(dateStr.slice(0,4));
+  const key = dateStr.slice(5); // MM-DD
+  const table = KR_HOLIDAYS[year];
+  if(!table) return null;
+  return table[key] || null;
+}
+
+function yearHasData(dateStr){
+  if(!dateStr) return true;
+  return !!KR_HOLIDAYS[Number(dateStr.slice(0,4))];
+}
+
+function addHoliday(){
+  holidays.push({id: idSeq++, name:"", closedOn:"", resumeOn:"", autoFilled:false});
+  render();
+}
+
+function removeHoliday(id){
+  holidays = holidays.filter(h=>h.id!==id);
+  render();
+}
+
+function updateHoliday(id, field, value){
+  const h = holidays.find(h=>h.id===id);
+  if(!h) return;
+  h[field]=value;
+  if(field==="closedOn"){
+    const auto = autoName(value);
+    if(auto){ h.name = auto; h.autoFilled = true; }
+    else if(h.autoFilled){ h.name=""; h.autoFilled=false; }
+  }
+  renderListOnly();
+  renderPreview();
+}
+
+function renderListOnly(){
+  const list = document.getElementById("holiday-list");
+  list.innerHTML = holidays.map(h=>`
+    <div class="holiday-card">
+      <button class="remove-btn" onclick="removeHoliday(${h.id})" title="삭제">×</button>
+      <div class="name-row">
+        <label>공휴일명 ${h.autoFilled?'<span class="auto-tag">자동 채움</span>':(h.closedOn && !h.name ? `<span class="auto-tag" style="color:#a32d2d;background:#fcebeb;">${yearHasData(h.closedOn)?'법정공휴일 아님 · 직접 입력':'2026~2027년 외 · 직접 입력'}</span>` : '')}</label>
+        <input type="text" value="${h.name.replace(/"/g,'&quot;')}" placeholder="예: MEMORIAL DAY"
+          oninput="updateHoliday(${h.id},'name',this.value); (function(){var hh=holidays.find(x=>x.id===${h.id}); if(hh) hh.autoFilled=false;})();" />
+      </div>
+      <div class="row">
+        <div>
+          <label>휴무 시작 (CLOSED ON)</label>
+          <input type="date" value="${h.closedOn}" onchange="updateHoliday(${h.id},'closedOn',this.value)" />
+        </div>
+        <div>
+          <label>업무 재개 (RESUME ON)</label>
+          <input type="date" value="${h.resumeOn}" onchange="updateHoliday(${h.id},'resumeOn',this.value)" />
+        </div>
+      </div>
+    </div>
+  `).join("") || "";
+}
+
+function render(){
+  renderListOnly();
+  renderPreview();
+}
+
+function buildSubject(){
+  const dated = holidays.filter(h=>h.closedOn);
+  if(dated.length===0) return "";
+  const firstMonth = MONTHS[Number(dated[0].closedOn.split("-")[1])-1];
+  const dateStrs = dated.map(h=>fmtDateForSubject(h.closedOn));
+  let joined;
+  if(dateStrs.length===1) joined = dateStrs[0];
+  else joined = dateStrs.slice(0,-1).join(", ") + " & " + dateStrs[dateStrs.length-1];
+  return `[HOLIDAY NOTICE] ${firstMonth}, Public Holiday Notice (${joined}) // SANTOH KOREA INC`;
+}
+
+function buildBodyPlainText(){
+  const valid = holidays.filter(h=>h.closedOn && h.resumeOn && h.name);
+  if(valid.length===0) return "";
+
+  let block = "";
+  valid.forEach(h=>{
+    block += `${h.name.toUpperCase()}\nCLOSED ON  :  ${fmtDateForBody(h.closedOn)}\nRESUME ON  :  ${fmtDateForBody(h.resumeOn)}\n`;
+  });
+
+  return `HOLIDAY NOTICE 
+================================================================
+DEAR VALUED OVERSEAS AGENTS AND CLIENTS
+PLEASE BE INFORMED THAT OUR OFFICE WILL BE CLOSED ON THE FOLLOWING DATES DUE TO CELEBRATION OF
+${block}Most companies including trucking and carriers(OCEAN&AIR) will be closed on these holidays.
+Please give us shipping information or import advises BEFORE THE CLOSING DAY so that we can proceed your shipments without any problems.
+IF YOU HAVE ANY URGENT MATTER, PLEASE DO NOT HESITATE TO CONTACT US
+YOUR HIGH ATTENTION & CO-OPERATION WILL BE APPRRECIATED
+
+NETWORK OF EMERGENCY CONTACTS
+OPERATING EXPORT
+Ms. Bong
+sybong@santoh.kr
++82-010-8883-0519
+Ms. Jenny
+jennylin@santoh.kr
++82-010-3137-6027
+Mr. Cho
+ymcho@santoh.kr
++82-010-6228-6515
+
+OPERATING IMPORT
+Ms. Yoon
+hlyoon@santoh.kr
++82-010-4288-5056
+Ms. Kim
+hnkim@santoh.kr
++82-010-4266-0928
+Mr. Cho
+ymcho@santoh.kr
++82-010-6228-6515
+
+OPERATING T/S
+Mr. Park
+sspark@santoh.kr
++82-010-9262-4107
+Mr. YANG
+jhyang@santoh.kr
++82-010-2797-8049
+
+SANTOH INCORPORATION.
+SEOUL OFFICE / (MR.) CHO YOUNGMIN
+3F, Santoh Bldg, 24-7, World Cup Buk-Ro, 6-Gil, Mapo-Gu, Seoul, Korea.
+Dir: +82-70-4348-0555 / Tel: +82-2-3142-7233 / Fax: +82-2-3142-6401
+E-mail: ymcho@santoh.kr  Homepage: http://www.santoh.co.kr`;
+}
+
+const CONTACTS = [
+  {dept:"OPERATING EXPORT", rows:[
+    ["Ms. Bong","sybong@santoh.kr","+82-010-8883-0519"],
+    ["Ms. Jenny","jennylin@santoh.kr","+82-010-3137-6027"],
+    ["Mr. Cho","ymcho@santoh.kr","+82-010-6228-6515"]
+  ]},
+  {dept:"OPERATING IMPORT", rows:[
+    ["Ms. Yoon","hlyoon@santoh.kr","+82-010-4288-5056"],
+    ["Ms. Kim","hnkim@santoh.kr","+82-010-4266-0928"],
+    ["Mr. Cho","ymcho@santoh.kr","+82-010-6228-6515"]
+  ]},
+  {dept:"OPERATING T/S", rows:[
+    ["Mr. Park","sspark@santoh.kr","+82-010-9262-4107"],
+    ["Mr. YANG","jhyang@santoh.kr","+82-010-2797-8049"]
+  ]}
+];
+
+function buildContactsTableHTML(){
+  let rows = "";
+  CONTACTS.forEach(dept=>{
+    dept.rows.forEach((r,i)=>{
+      rows += "<tr>";
+      if(i===0){
+        rows += `<td rowspan="${dept.rows.length}" style="border:1px solid #000000;padding:6px 12px;text-align:center;font-family:'Times New Roman',serif;font-weight:bold;font-size:11pt;">${dept.dept}</td>`;
+      }
+      rows += `<td style="border:1px solid #000000;padding:6px 12px;text-align:center;font-weight:bold;font-family:Arial,sans-serif;font-size:11pt;">${r[0]}</td>`;
+      rows += `<td style="border:1px solid #000000;padding:6px 12px;text-align:center;font-size:11pt;"><a href="mailto:${r[1]}" style="color:#0563C1;font-weight:bold;text-decoration:underline;">${r[1]}</a></td>`;
+      rows += `<td style="border:1px solid #000000;padding:6px 12px;text-align:center;font-weight:bold;font-size:11pt;">${r[2]}</td>`;
+      rows += "</tr>";
+    });
+  });
+  return `<table align="center" style="border-collapse:collapse;margin:0 auto;">${rows}</table>`;
+}
+
+function buildHolidayBlockHTML(h, isLast){
+  return `
+<div style="text-align:center;margin:14px 0 0;">
+  <span style="font-family:'Times New Roman',serif;font-weight:bold;font-size:20pt;background-color:#FFFF00;color:#000000;">${h.name.toUpperCase()}</span>
+</div>
+<div style="text-align:center;margin:6px 0 0;">
+  <span style="font-family:'Times New Roman',serif;font-weight:bold;font-size:16pt;">CLOSED ON &nbsp;</span><span style="font-family:'Times New Roman',serif;font-weight:bold;font-size:20pt;color:#FF0000;">:&nbsp; ${fmtDateForBody(h.closedOn)}</span>
+</div>
+<div style="text-align:center;margin:6px 0 ${isLast?'16px':'6px'};">
+  <span style="font-family:'Times New Roman',serif;font-weight:bold;font-size:16pt;">RESUME ON &nbsp;</span><span style="font-family:'Times New Roman',serif;font-weight:bold;font-size:20pt;color:#0070C0;">:&nbsp; </span><span style="font-family:'Times New Roman',serif;font-weight:bold;font-size:20pt;color:#1F4E79;">${fmtDateForBody(h.resumeOn)}</span>
+</div>
+${!isLast ? `<div style="text-align:center;font-family:'Times New Roman',serif;font-weight:bold;font-size:20pt;margin:2px 0 6px;">&amp;</div>` : ''}`;
+}
+
+function buildBodyHTML(){
+  const valid = holidays.filter(h=>h.closedOn && h.resumeOn && h.name);
+  if(valid.length===0) return "";
+  const blocksHTML = valid.map((h,i)=>buildHolidayBlockHTML(h, i===valid.length-1)).join("");
+
+  return `<div style="font-family:'Times New Roman',serif;font-size:11pt;color:#000000;line-height:1.4;">
+<div style="text-align:center;font-family:'Times New Roman',serif;font-size:36pt;color:#C00000;">HOLIDAY NOTICE</div>
+<div style="text-align:center;font-family:'Times New Roman',serif;color:#F79646;">================================================================</div>
+<div style="text-align:center;font-weight:bold;">DEAR VALUED OVERSEAS AGENTS AND CLIENTS</div>
+<div style="text-align:center;font-weight:bold;">PLEASE BE INFORMED THAT OUR OFFICE WILL BE CLOSED ON THE FOLLOWING DATES DUE TO CELEBRATION OF</div>
+${blocksHTML}
+<div style="text-align:center;">Most companies including trucking and carriers(OCEAN&amp;AIR) will be closed on these holidays.</div>
+<div style="text-align:center;">Please give us shipping information or import advises <span style="font-weight:bold;color:#FF0000;">BEFORE THE CLOSING DAY</span> so that we can proceed your shipments without any problems.</div>
+<div style="height:14px;">&nbsp;</div>
+<div style="text-align:center;font-weight:bold;font-size:11pt;">IF YOU HAVE ANY URGENT MATTER, PLEASE DO NOT HESITATE TO CONTACT US</div>
+<div style="text-align:center;font-weight:bold;font-size:11pt;">YOUR HIGH ATTENTION &amp; CO-OPERATION WILL BE APPRRECIATED</div>
+<div style="text-align:center;font-weight:bold;font-size:11pt;margin:12px 0 0;">NETWORK OF EMERGENCY CONTACTS</div>
+<div>&nbsp;</div>
+<div>&nbsp;</div>
+<div style="text-align:center;">${buildContactsTableHTML()}</div>
+<div>&nbsp;</div>
+<div>&nbsp;</div>
+<div style="font-family:'Malgun Gothic','Microsoft YaHei',Arial,sans-serif;font-weight:bold;color:#000000;">SANTOH INCORPORATION.</div>
+<div style="font-family:'Malgun Gothic','Microsoft YaHei',Arial,sans-serif;font-weight:bold;font-size:11pt;color:#000000;">SEOUL OFFICE / (MR.) CHO YOUNGMIN (曺永珉)</div>
+<div style="font-family:'Malgun Gothic','Microsoft YaHei',Arial,sans-serif;color:#000000;">3F, Santoh Bldg, 24-7, World Cup Buk-Ro, 6-Gil, Mapo-Gu, Seoul, Korea.</div>
+<div style="font-family:'Malgun Gothic','Microsoft YaHei',Arial,sans-serif;color:#000000;">Dir: +82-70-4348-0555 / Tel: +82-2-3142-7233 / Fax: +82-2-3142-6401</div>
+<div style="font-family:'Malgun Gothic','Microsoft YaHei',Arial,sans-serif;color:#000000;">E-mail: <a href="mailto:ymcho@santoh.kr" style="color:#0563C1;">ymcho@santoh.kr</a>&nbsp; Homepage: <a href="http://www.santoh.co.kr" style="color:#000000;font-weight:bold;">http://www.santoh.co.kr</a></div>
+</div>`;
+}
+
+function renderPreview(){
+  const body = document.getElementById("preview-body");
+  const subject = buildSubject();
+  const mailPlain = buildBodyPlainText();
+  const mailHTML = buildBodyHTML();
+
+  if(!subject && !mailPlain){
+    body.innerHTML = '<div class="empty-hint">휴일을 추가하면 메일 제목과 본문이 여기 표시됩니다.</div>';
+    return;
+  }
+
+  const incomplete = holidays.some(h => h.closedOn && (!h.resumeOn || !h.name));
+
+  body.innerHTML = `
+    <div class="subject-box">
+      <span>${subject || "(날짜를 입력하면 제목이 표시됩니다)"}</span>
+      <button class="copy-btn-sm" id="copy-subject" type="button">제목 복사</button>
+    </div>
+    <div class="mail-canvas-head">
+      <span>본문 (아웃룩 붙여넣기용)</span>
+      <div style="display:flex;gap:6px;">
+        <button class="copy-btn-sm" id="save-pdf" type="button">PDF로 저장</button>
+        <button class="copy-btn-sm" id="copy-body" type="button">본문 복사 (서식 포함)</button>
+      </div>
+    </div>
+    <div class="mail-canvas" id="mail-canvas">
+      ${mailHTML || '<div class="empty-hint">휴일명·시작일·재개일을 모두 입력하면 본문이 표시됩니다.</div>'}
+    </div>
+    ${incomplete ? '<div class="footnote" style="margin-top:10px;color:#a32d2d;">일부 휴일 정보가 비어 있어 본문에서 제외됩니다. 공휴일명과 재개일을 모두 입력해 주세요.</div>' : ''}
+  `;
+
+  const subBtn = document.getElementById("copy-subject");
+  if(subBtn) subBtn.addEventListener("click", ()=> copyPlain(subject, subBtn));
+
+  const bodyBtn = document.getElementById("copy-body");
+  if(bodyBtn) bodyBtn.addEventListener("click", ()=> copyRichHTML(mailHTML, mailPlain, bodyBtn));
+
+  const pdfBtn = document.getElementById("save-pdf");
+  if(pdfBtn) pdfBtn.addEventListener("click", ()=> openPdfWindow(subject, mailHTML));
+}
+
+function openPdfWindow(subject, mailHTML){
+  if(!mailHTML) return;
+  const win = window.open("", "_blank", "width=900,height=1000");
+  if(!win){
+    alert("팝업이 차단되었습니다. 브라우저의 팝업 차단을 해제한 뒤 다시 시도해 주세요.");
+    return;
+  }
+  win.document.open();
+  win.document.write(`<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>${(subject || "HOLIDAY NOTICE").replace(/</g,"&lt;")}</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  html,body{ margin:0; padding:0; background:#fff; }
+  .page{ max-width:760px; margin:0 auto; padding:24px 20px; }
+  .print-hint{
+    max-width:760px; margin:0 auto 16px; padding:10px 14px;
+    background:#eef3f7; border-radius:4px; font-family:Arial,sans-serif;
+    font-size:12.5px; color:#1b3a5c;
+  }
+  @media print{ .print-hint{ display:none; } }
+</style>
+</head>
+<body>
+  <div class="print-hint">인쇄 대화상자가 뜨면 "대상"을 <b>PDF로 저장</b>으로 선택하세요. (자동으로 열리지 않으면 Ctrl/Cmd+P를 눌러주세요)</div>
+  <div class="page">${mailHTML}</div>
+</body>
+</html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(()=>{ win.print(); }, 400);
+}
+
+function flashBtn(btn){
+  if(!btn) return;
+  const old = btn.textContent;
+  btn.textContent = "복사됨 ✓";
+  setTimeout(()=>{ btn.textContent = old; }, 1500);
+}
+
+function copyPlain(text, btn){
+  navigator.clipboard.writeText(text).then(()=>flashBtn(btn)).catch(()=>{
+    legacyCopyHTML(text.replace(/\n/g,"<br>"), btn);
+  });
+}
+
+function legacyCopyHTML(html, btn){
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  container.style.position = "fixed";
+  container.style.left = "-9999px";
+  container.style.top = "0";
+  document.body.appendChild(container);
+  const range = document.createRange();
+  range.selectNodeContents(container);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  try{ document.execCommand("copy"); flashBtn(btn); }catch(e){}
+  sel.removeAllRanges();
+  document.body.removeChild(container);
+}
+
+function copyRichHTML(html, plainFallback, btn){
+  if(navigator.clipboard && window.ClipboardItem){
+    try{
+      const item = new ClipboardItem({
+        "text/html": new Blob([html], {type:"text/html"}),
+        "text/plain": new Blob([plainFallback], {type:"text/plain"})
+      });
+      navigator.clipboard.write([item]).then(()=>flashBtn(btn)).catch(()=>legacyCopyHTML(html, btn));
+      return;
+    }catch(e){ /* fall through to legacy */ }
+  }
+  legacyCopyHTML(html, btn);
+}
+
+document.getElementById("add-holiday").addEventListener("click", addHoliday);
+
+addHoliday();
+addHoliday();
+render();
+</script>
+</body>
+</html>
