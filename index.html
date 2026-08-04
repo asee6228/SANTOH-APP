@@ -33,6 +33,11 @@
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
+  html{
+    -webkit-text-size-adjust:100%; text-size-adjust:100%;
+    /* 모바일 브라우저가 작은 글씨(8~9px)를 접근성 목적으로 자동 확대(font boosting)하면서
+       달력 칸(overflow:hidden) 밖으로 밀려나 안 보이는 문제를 방지 */
+  }
   body{
     background:var(--paper);
     color:var(--ink);
@@ -239,29 +244,30 @@
   .cal-grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px;}
   .cal-day{
     border-radius:8px; border:1px solid var(--line); background:var(--paper-card);
-    padding:4px 3px; display:flex; flex-direction:column; gap:2px; cursor:pointer; position:relative;
-    min-height:50px; min-width:0; overflow:hidden;
+    padding:3px 2px; display:flex; flex-direction:column; gap:1px; cursor:pointer; position:relative;
+    min-height:56px; min-width:0; overflow:hidden;
   }
   .cal-day.outside{opacity:.35;}
   .cal-day.today{border-color:var(--gold); border-width:2px;}
-  .cal-day .num{font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink);}
+  .cal-day .num{font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--ink); line-height:1.2;}
   .cal-day.sun .num{color:var(--rust);}
   .cal-day.sat .num{color:var(--navy-700);}
   .cal-day .kr-label{
-    font-size:8px; line-height:1.2; color:var(--rust); font-weight:700;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font-size:9px; line-height:1.15; color:var(--rust); font-weight:700;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
   }
   .cal-day .dots{display:flex; gap:2px; flex-wrap:wrap;}
   .cal-day .dots i{width:5px; height:5px; border-radius:50%; display:inline-block; flex:0 0 auto;}
   .cal-day .ev-chip{
-    font-size:8px; background:var(--teal); color:#fff; border-radius:4px; padding:1px 2px;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font-size:9px; line-height:1.2; background:var(--teal); color:#fff; border-radius:4px; padding:1px 2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
   }
-  @media (max-width:380px){
+  @media (max-width:400px){
     .cal-grid{gap:2px;}
-    .cal-day{padding:3px 2px; min-height:44px;}
+    .cal-day{padding:2px 1px; min-height:50px; gap:0;}
     .cal-day .num{font-size:10px;}
-    .cal-day .kr-label{font-size:7px;}
+    .cal-day .kr-label{font-size:8px;}
+    .cal-day .ev-chip{font-size:8px; padding:0 1px;}
   }
   .day-holiday-tag{
     display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
